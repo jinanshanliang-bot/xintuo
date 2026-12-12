@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="format-detection" content="telephone=no" />
+<title>信托查询 · 长城人寿经代渠道</title>
+<style>
+:root {
+  --red: #9B1B1B;
+  --red-dark: #6F1010;
+  --red-soft: #F8EAEA;
+  --gold: #C9A227;
+  --gold-soft: #F7F0DC;
+  --ink: #1F1A17;
+  --muted: #6B6560;
+  --line: #E8E2DA;
+  --bg: #F5F1EB;
+  --card: #FFFFFF;
+  --ok: #1F7A4C;
+  --warn: #A15C00;
+  --danger: #B42318;
+  --only10: #C62828;
+  --shadow: 0 8px 24px rgba(80, 40, 20, 0.08);
+  --radius: 14px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 15px; line-height: 1.5; }
+body { min-height: 100vh; }
+button, input, select { font: inherit; }
+.app { max-width: 480px; margin: 0 auto; padding-bottom: calc(28px + var(--safe-bottom)); }
+.top {
+  position: sticky; top: 0; z-index: 40;
+  background: linear-gradient(145deg, var(--red-dark), var(--red) 55%, #B4482A);
+  color: #fff; padding: 14px 16px 12px;
+  box-shadow: 0 6px 18px rgba(110, 20, 20, 0.28);
+}
+.top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.brand { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
+.sub { margin-top: 4px; font-size: 11px; opacity: 0.88; }
+.badge {
+  flex: none; font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35);
+  padding: 4px 8px; border-radius: 999px; color: #FFE9B0;
+}
+.tabs {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  padding: 10px 12px 0; background: var(--bg);
+  position: sticky; top: 64px; z-index: 35;
+}
+.tab {
+  border: 1px solid var(--line); background: #fff; color: var(--muted);
+  border-radius: 999px; padding: 8px 4px; font-size: 12px; font-weight: 600;
+}
+.tab.active {
+  background: var(--red); color: #fff; border-color: var(--red);
+  box-shadow: 0 4px 12px rgba(155, 27, 27, 0.25);
+}
+.panel { padding: 12px; }
+.search-wrap { position: relative; margin-bottom: 10px; }
+.search-wrap input {
+  width: 100%; border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 40px 12px 14px; background: #fff; outline: none;
+}
+.search-wrap input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,162,39,0.18); }
+.search-ico { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+.card-block {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 12px; margin-bottom: 10px;
+}
+.block-title { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.04em; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip, .seg-btn {
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  border-radius: 999px; padding: 8px 12px; font-size: 13px; min-height: 36px;
+}
+.seg-btn.active, .chip.active {
+  background: var(--red-soft); border-color: #E2B0B0; color: var(--red); font-weight: 700;
+}
+.field { margin-bottom: 10px; }
+.field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+.field select, .field input[type="number"], .field input[type="text"].mini {
+  width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff;
+}
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.company-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow: auto; }
+.company-grid .seg-btn { padding: 6px 10px; font-size: 12px; }
+.more-toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  border: 1px dashed #D7C7A4; background: var(--gold-soft); color: var(--ink);
+  border-radius: 12px; padding: 12px 14px; font-weight: 650; margin: 4px 0 10px;
+}
+.more-toggle .count {
+  background: var(--red); color: #fff; border-radius: 999px; min-width: 20px; height: 20px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; padding: 0 6px;
+}
+.more-body { display: none; }
+.more-body.open { display: block; }
+.active-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; min-height: 0; }
+.active-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #fff; border: 1px solid #E5C97A; color: #7A5A10;
+  border-radius: 999px; padding: 5px 10px; font-size: 12px;
+}
+.active-chip button { border: 0; background: transparent; color: #A07820; padding: 0; font-size: 14px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+.count-text { font-size: 13px; color: var(--muted); }
+.count-text strong { color: var(--red); font-size: 16px; }
+.reset-btn {
+  border: 0; background: transparent; color: var(--red); font-weight: 650; padding: 6px 8px;
+}
+.list { display: flex; flex-direction: column; gap: 10px; }
+.result-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 14px; text-align: left; width: 100%;
+}
+.result-card:active { transform: scale(0.995); }
+.rc-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.rc-name { font-size: 16px; font-weight: 760; }
+.promo-tag {
+  flex: none; font-size: 11px; background: var(--gold-soft); color: #8A6A12;
+  border: 1px solid #E5C97A; border-radius: 999px; padding: 3px 8px; font-weight: 700;
+}
+.rc-meta { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.rc-th { margin-top: 10px; display: grid; gap: 6px; }
+.th-line { font-size: 13px; background: #FAFAF8; border-radius: 10px; padding: 8px 10px; }
+.th-line b { color: var(--red); margin-right: 6px; }
+.flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.flag { font-size: 11px; background: #EEF6F0; color: var(--ok); border-radius: 6px; padding: 2px 6px; }
+.flag.warn { background: #FFF5E8; color: var(--warn); }
+.empty {
+  text-align: center; color: var(--muted); padding: 36px 16px;
+  background: #fff; border-radius: var(--radius); border: 1px dashed var(--line);
+}
+.footer {
+  margin: 18px 12px 0; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.7;
+}
+.detail {
+  position: fixed; inset: 0; background: var(--bg); z-index: 80; overflow: auto;
+  transform: translateX(100%); transition: transform .22s ease; max-width: 480px; margin: 0 auto;
+}
+.detail.open { transform: translateX(0); }
+.detail-hd {
+  position: sticky; top: 0; z-index: 2;
+  background: linear-gradient(145deg, var(--red-dark), var(--red));
+  color: #fff; padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+}
+.back-btn {
+  border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.12);
+  color: #fff; border-radius: 10px; padding: 8px 10px; font-weight: 650;
+}
+.detail-body { padding: 12px; }
+.kv { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+.kv h3 {
+  margin: 0; padding: 10px 12px; font-size: 13px; background: #FAF7F2; border-bottom: 1px solid var(--line); color: var(--red);
+}
+.kv-row { padding: 10px 12px; border-bottom: 1px solid #F1EDE7; }
+.kv-row:last-child { border-bottom: 0; }
+.kv-k { font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 650; }
+.kv-v { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+.insurer-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.ins-pill {
+  font-size: 12px; border-radius: 999px; padding: 5px 9px; border: 1px solid var(--line); background: #fff;
+}
+.ins-pill.only10 { color: var(--only10); border-color: #F0B6B6; background: #FFF5F5; font-weight: 700; }
+.ins-pill.both { color: #2F2A26; }
+.legend { font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+.hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.checkline { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <div class="brand">信托查询工具</div>
+        <div class="sub">长城人寿经代渠道 · 全条件筛选</div>
+      </div>
+      <div class="badge">内部资料</div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="insurance">保险金信托</button>
+    <button class="tab" data-tab="special">特殊需要</button>
+    <button class="tab" data-tab="pension">养老服务</button>
+    <button class="tab" data-tab="partners">对接保司</button>
+  </nav>
+
+  <main class="panel">
+    <div class="search-wrap">
+      <input id="keyword" type="search" placeholder="搜索公司名、保司、关键词…" enterkeyhint="search" />
+      <span class="search-ico">搜索</span>
+    </div>
+
+    <div id="filters-insurance">
+      <div class="card-block">
+        <div class="block-title">主要筛选</div>
+        <div class="field">
+          <label>信托模式</label>
+          <div class="seg" id="modeSeg">
+            <button type="button" class="seg-btn active" data-mode="all">全部</button>
+            <button type="button" class="seg-btn" data-mode="m10">1.0</button>
+            <button type="button" class="seg-btn" data-mode="m15">1.5</button>
+            <button type="button" class="seg-btn" data-mode="m20">2.0</button>
+            <button type="button" class="seg-btn" data-mode="family">家族信托</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>设立门槛起点（不高于，万元）</label>
+          <div class="seg" id="thrSeg">
+            <button type="button" class="seg-btn active" data-thr="">不限</button>
+            <button type="button" class="seg-btn" data-thr="100">≤100万</button>
+            <button type="button" class="seg-btn" data-thr="200">≤200万</button>
+            <button type="button" class="seg-btn" data-thr="300">≤300万</button>
+            <button type="button" class="seg-btn" data-thr="500">≤500万</button>
+            <button type="button" class="seg-btn" data-thr="1000">≤1000万</button>
+          </div>
+          <div class="hint">按解析后的起点金额筛选；结果中仍展示原文，门槛以原文为准。</div>
+        </div>
+        <div class="field">
+          <label>信托公司（可多选）</label>
+          <div class="company-grid" id="companySeg"></div>
+        </div>
+      </div>
+
+      <button type="button" class="more-toggle" id="moreToggle">
+        <span>更多筛选条件</span>
+        <span><span class="count" id="moreCount" style="display:none">0</span> ▾</span>
+      </button>
+      <div class="more-body" id="moreBody">
+        <div class="card-block">
+          <div class="field">
+            <label>区域 / 重点区域（包含）</label>
+            <input class="mini" id="fRegion" type="text" placeholder="例如：山东、北京、长三角" />
+          </div>
+          <div class="field">
+            <label>设立费</label>
+            <div class="seg" id="setupFeeSeg">
+              <button type="button" class="seg-btn active" data-v="">不限</button>
+              <button type="button" class="seg-btn" data-v="free">免设立费/有免设优惠</button>
+              <button type="button" class="seg-btn" data-v="has">原文含“免设立费”</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>管理费关键词</label>
+            <input class="mini" id="fMgmt" type="text" placeholder="例如：0.2%、0.3%" />
+          </div>
+          <div class="field">
+            <label>其他费用关键词</label>
+            <input class="mini" id="fOther" type="text" placeholder="例如：变更、免费" />
+          </div>
+          <div class="field">
+            <label>追加保单/资金关键词</label>
+            <input class="mini" id="fAppend" type="text" placeholder="例如：100万、50万" />
+          </div>
+          <div class="field">
+            <label>受益人 / 国籍关键词</label>
+            <input class="mini" id="fBene" type="text" placeholder="例如：外籍、无限制、5个" />
+          </div>
+          <div class="field">
+            <label>监察人/保护人关键词</label>
+            <input class="mini" id="fSuper" type="text" placeholder="例如：可设立" />
+          </div>
+          <div class="field">
+            <label>保单贷款</label>
+            <div class="seg" id="loanSeg">
+              <button type="button" class="seg-btn active" data-v="">不限</button>
+              <button type="button" class="seg-btn" data-v="支持">支持/可以</button>
+              <button type="button" class="seg-btn" data-v="不建议">不建议</button>
+              <button type="button" class="seg-btn" data-v="不支持">不支持/不允许</button>
+              <button type="button" class="seg-btn" data-v="部分支持">部分支持</button>
+            </div>
+            <input class="mini" id="fLoanKw" type="text" placeholder="再按原文包含筛选" style="margin-top:6px" />
+          </div>
+          <div class="field">
+            <label>减保取现</label>
+            <div class="seg" id="reduceSeg">
+              <button type="button" class="seg-btn active" data-v="">不限</button>
+              <button type="button" class="seg-btn" data-v="支持">支持/可以</button>
+              <button type="button" class="seg-btn" data-v="不建议">不建议</button>
+              <button type="button" class="seg-btn" data-v="不支持">不支持/不允许</button>
+              <button type="button" class="seg-btn" data-v="部分支持">部分支持</button>
+            </div>
+            <input class="mini" id="fReduceKw" type="text" placeholder="再按原文包含筛选" style="margin-top:6px" />
+          </div>
+          <div class="field">
+            <label>生存金进信托</label>
+            <div class="seg" id="survSeg">
+              <button type="button" class="seg-btn active" data-v="">不限</button>
+              <button type="button" class="seg-btn" data-v="支持">支持/接受</button>
+              <button type="button" class="seg-btn" data-v="不建议">不建议</button>
+              <button type="button" class="seg-btn" data-v="不接受">不接受/不支持</button>
+            </div>
+            <input class="mini" id="fSurvKw" type="text" placeholder="再按原文包含筛选" style="margin-top:6px" />
+          </div>
+          <div class="field">
+            <label>品牌名字（长承福）</label>
+            <div class="seg" id="brandSeg">
+              <button type="button" class="seg-btn active" data-v="">不限</button>
+              <button type="button" class="seg-btn" data-v="可用长承福">可用长承福</button>
+              <button type="button" class="seg-btn" data-v="不支持">不支持</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>备注关键词</label>
+            <input class="mini" id="fNote" type="text" placeholder="备注包含…" />
+          </div>
+          <div class="field">
+            <label>优惠政策</label>
+            <div class="seg" id="promoSeg">
+              <button type="button" class="seg-btn active" data-v="">不限</button>
+              <button type="button" class="seg-btn" data-v="has">有优惠政策</button>
+              <button type="button" class="seg-btn" data-v="color">表内标色免设立费公司</button>
+              <button type="button" class="seg-btn" data-v="none">无优惠</button>
+            </div>
+            <input class="mini" id="fPromoKw" type="text" placeholder="优惠原文包含…" style="margin-top:6px" />
+          </div>
+          <div class="field">
+            <label>特色亮点关键词</label>
+            <input class="mini" id="fHigh" type="text" placeholder="例如：央企、线上、配偶" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="filters-special" style="display:none">
+      <div class="card-block">
+        <div class="block-title">特殊需要信托筛选</div>
+        <div class="field"><label>信托公司</label><div class="company-grid" id="spCompanySeg"></div></div>
+        <div class="field"><label>设立门槛关键词</label><input class="mini" id="spThr" type="text" placeholder="例如：30万、300万" /></div>
+        <div class="field"><label>设立费关键词</label><input class="mini" id="spFee" type="text" placeholder="例如：免设立费、10000" /></div>
+        <div class="field"><label>管理费关键词</label><input class="mini" id="spMgmt" type="text" /></div>
+        <div class="field"><label>委托人关键词</label><input class="mini" id="spSettlor" type="text" /></div>
+        <div class="field"><label>指令权人关键词</label><input class="mini" id="spInst" type="text" /></div>
+        <div class="field"><label>支付功能关键词</label><input class="mini" id="spPay" type="text" /></div>
+        <div class="field"><label>受益人数量关键词</label><input class="mini" id="spBene" type="text" /></div>
+        <div class="field"><label>剩余处理关键词</label><input class="mini" id="spRem" type="text" /></div>
+        <div class="field"><label>优惠政策关键词</label><input class="mini" id="spPromo" type="text" placeholder="例如：免设立费" /></div>
+      </div>
+    </div>
+
+    <div id="filters-pension" style="display:none">
+      <div class="card-block">
+        <div class="block-title">养老服务信托筛选</div>
+        <div class="field"><label>信托公司</label><div class="company-grid" id="peCompanySeg"></div></div>
+        <div class="field"><label>设立门槛关键词</label><input class="mini" id="peThr" type="text" /></div>
+        <div class="field"><label>费用关键词</label><input class="mini" id="peFee" type="text" /></div>
+        <div class="field"><label>相关要素关键词</label><input class="mini" id="peEl" type="text" /></div>
+        <div class="field"><label>优惠政策关键词</label><input class="mini" id="pePromo" type="text" /></div>
+      </div>
+    </div>
+
+    <div id="filters-partners" style="display:none">
+      <div class="card-block">
+        <div class="block-title">对接保司查询</div>
+        <div class="field">
+          <label>按保司名称查（例如：长城人寿）</label>
+          <input class="mini" id="insurerQ" type="text" placeholder="输入保司关键词" />
+        </div>
+        <div class="field">
+          <label>支持模式</label>
+          <div class="seg" id="insSupportSeg">
+            <button type="button" class="seg-btn active" data-v="">全部</button>
+            <button type="button" class="seg-btn" data-v="仅1.0">仅支持1.0</button>
+            <button type="button" class="seg-btn" data-v="1.0+2.0">1.0与2.0均支持</button>
+          </div>
+        </div>
+        <div class="field"><label>信托公司（可多选）</label><div class="company-grid" id="ptCompanySeg"></div></div>
+        <div class="legend">红色标签 = 仅支持1.0；黑色/深色 = 1.0、2.0均支持（按原表标注）</div>
+      </div>
+    </div>
+
+    <div class="active-bar" id="activeBar"></div>
+    <div class="toolbar">
+      <div class="count-text">共 <strong id="resultCount">0</strong> 条结果</div>
+      <button type="button" class="reset-btn" id="resetBtn">重置筛选</button>
+    </div>
+    <div class="list" id="resultList"></div>
+  </main>
+
+  <footer class="footer">
+    数据来源：长城人寿经代渠道保险金信托服务汇总表<br/>
+    优惠政策有效期：2026.10.1–2026.12.31<br/>
+    门槛与规则以各信托公司原文及最新政策为准 · 内部资料请勿外传
+  </footer>
+</div>
+
+<div class="detail" id="detail">
+  <div class="detail-hd">
+    <button type="button" class="back-btn" id="backBtn">返回</button>
+    <div style="font-weight:760" id="detailTitle">详情</div>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+</div>
+
+<script>
+const DATA = {"meta": {"title": "长城人寿经代渠道保险金信托服务汇总表", "promoPeriod": "2026.10.1-2026.12.31", "internal": true, "note": "门槛以原文为准；标记颜色为有优惠免设立费信托公司"}, "insurance": [{"id": "ins-4", "name": "北京信托", "hasPromoColor": true, "region": "全国", "focusRegion": "北京", "threshold10": "100万总保费起", "threshold15": "/", "threshold15Display": "/", "threshold20": "100万总保费起（需预存剩余保费）", "threshold20Display": "100万总保费起（需预存剩余保费）", "thresholdFamily": "/", "setupFee": "1.5万\n", "mgmtFee": "0.3%/年", "otherFee": "每5年可免费变更1次；\n单一当事人：3000元\n非单一当事人：5000元", "append": "资金：100万起，10万递增\n保单：总保费50万起", "beneficiary": "人数无限制", "supervisor": "可设立", "loan": "’1.0", "reduce": "‘1.0\n’2.0（委托人授权，减保部分进入信托账户）", "highlights": "", "survival": "-", "brand": "可用长承福", "note": "2.0设立允许部分缴纳续期保费", "promo": "存入>=300万现金至信托专户可免设立费", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "100万总保费起"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 100.0, "flags": ["需覆盖/预存续期保费"], "raw": "100万总保费起（需预存剩余保费）"}, "family": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}}, "cats": {"loan": "部分支持", "reduce": "部分支持", "survival": "未填写", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-5", "name": "五矿信托", "hasPromoColor": true, "region": "全国", "focusRegion": "山东、北京、上海、深圳、广州、苏州、成都、南宁、杭州、天津、西安、郑州、南京、厦门、福州、武汉、重庆等", "threshold10": "300万总保费/总保额起", "threshold15": "不接受1.0", "threshold15Display": "不接受1.0", "threshold20": "300万总保费/总保额起", "threshold20Display": "300万总保费/总保额起", "thresholdFamily": "1、现金≧1000 万\n2、已缴纳保费（年金 险/增额寿）或保额\n（定额寿） +现金（含 五矿金融资产）\n≧1000 万", "setupFee": "保险金信托1.0/2.0  1万起\n家族信托            1.5万 ", "mgmtFee": "0.3%/年", "otherFee": "每年1次免费；\n超过10000元/次", "append": "100万起，费用每张保单5000元", "beneficiary": "5个\n（超过10000元/人）/中国籍（含香港、澳门、台湾）且仅为中国税务居 民，持有美国绿卡、加拿大枫叶卡、澳洲绿卡等需要出具税务意见证 明自己仅为中国税务居民", "supervisor": "可设立", "loan": "不建议", "reduce": "不建议", "highlights": "央企背景", "survival": "1.0不接受；\n2.0生存金可以（但是保单必须是终身的，中期年金不可以）；", "brand": "可用长承福", "note": "1、装入三张以内保单，设立费1万;\n2、\n装入四张或五张保单，设立费1.5万;\n3、交付保单超过五张的，每张额外多收设立费2000元;\n4、因方案复杂涉及非制式模板的，设立费额外增加1万元，视复杂程度可能有上浮;\n5、现金交付满100万，标准合同模板且交付三张以内保单免设立费。如同一客户设立多个信托计划，则根据保单数加总计算总设立费;\n注:保险金信托2.0交付现金资产仅限于缴纳为交保费，家族信托则不受此限制。", "promo": "现金100万以上交付3张保单以内免设立费", "parsed": {"m10": {"status": "available", "minWan": 300.0, "flags": [], "raw": "300万总保费/总保额起"}, "m15": {"status": "not_accepted", "minWan": null, "flags": ["不接受"], "raw": "不接受1.0"}, "m20": {"status": "available", "minWan": 300.0, "flags": [], "raw": "300万总保费/总保额起"}, "family": {"status": "available", "minWan": 1000.0, "flags": ["含现金条件"], "raw": "1、现金≧1000 万\n2、已缴纳保费（年金 险/增额寿）或保额\n（定额寿） +现金（含 五矿金融资产）\n≧1000 万"}}, "cats": {"loan": "不建议", "reduce": "不建议", "survival": "不接受", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-6", "name": "国投泰康信托", "hasPromoColor": true, "region": "全国", "focusRegion": "北京、上海、深圳、成都、深圳、江苏", "threshold10": "总保费/总保额>=100万", "threshold15": "/", "threshold15Display": "/", "threshold20": "总保费/总保额>=100万", "threshold20Display": "总保费/总保额>=100万", "thresholdFamily": "1000万规模", "setupFee": "9000元起", "mgmtFee": "0.2%/年", "otherFee": "一次免费变更信托受益人或信托利益分配方案；贰次免费进行临时分配\n以上如超出按照15000元/次。受托人有权利减免", "append": "可追加，5000元/单；受托人有权利减免", "beneficiary": "1000万以下：3个；\n1000万以上：5个；\n（追加费用再议）/美籍、加籍", "supervisor": "可设立", "loan": "不建议", "reduce": "不建议", "highlights": "国投泰康信托业务优势简述：\n❤优势一：股东背景强大。公司实际控制人为国家开发投资集团有限公司，国投集团是中央直接管理的国有重要骨干企业，连续 19 年在国务院国资委企业考核中荣获A级（8家连续19A央企之一）。\n❤优势二：经营稳健规范。公司秉承“有道而正 信则人任”的核心价值观，形成了稳健、规范、创新、进取的经营风格，在中国信托业协会开展的2019、2020、2021、2022年度行业评级中连续4年获评A级。\n❤优势三：人员分工明确，经验丰富。目前全部门员工已超40人，部门领导及核心人员均是行业内首批家族信托的践行者，员工均有丰富家族信托实操经验。\n❤优势四：业务支持到位。组建了北京、上海、深圳、成都四个家办团队，保证服务效率及服务质量。\n❤优势五：业务守正创新。目前在股权信托（包括上市、非上市）、不动产信托、养老集合信托、艺术品信托、慈善信托等都有实际案例落地。其中，慈善信托领域实现了多个行业第一，2016年成立国内首两单慈善信托，2017年成立首单股权慈善信托，2018年获得首单慈善界的最高奖项“中华慈善奖”的慈善信托等；艺术品信托存续规模超过14亿元。\n", "survival": "接受，原则上100万起", "brand": "可用长承福", "note": "合作保险公司（56）\n①保险金信托1.0和2.0模式的：太平（仅农行、工行、中行可以2.0（中行只有趸交和已经缴完费的保单可以做2.0），直销一事一议；）、泰康人寿、大都会、复星保德信、中意、同方、中信保诚、大家、前海、国华、天安、信美、中宏、中韩人寿、中英人寿、上海人寿、德华安顾、安联、横琴、幸福、长城、国宝人寿、光大永明、中荷人寿、招商信诺、平安人寿、鼎诚人寿、太平洋人寿、利安人寿、阳光人寿、小康人寿、陆家嘴人寿、北京人寿、交银人寿、百年人寿、弘康、信泰（已于2023年12月开始可办理保险金信托2.0业务，目前仅针对2023年11月之后投保的新保单放开2.0业务，其他存量保单仅支持1.0业务）、海港人寿、招商仁和、新华、瑞泰人寿、友邦。\n②仅保险金信托1.0模式的：富德生命、君康人寿、华夏人寿、工银安盛、泰康养老、恒安标准、北大方正、人保寿险、中国人寿、中邮人寿、农银人寿、英大人寿、合众人寿。\n③和谐健康待有人寿产品后合作", "promo": "30万现金起+保单可免设立费\n仅装入保单需收取设立费", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "总保费/总保额>=100万"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 100.0, "flags": [], "raw": "总保费/总保额>=100万"}, "family": {"status": "available", "minWan": 1000.0, "flags": [], "raw": "1000万规模"}}, "cats": {"loan": "不建议", "reduce": "不建议", "survival": "详见原文", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-7", "name": "大业信托", "hasPromoColor": true, "region": "全国", "focusRegion": "广州，北京，上海，杭州，武汉，福州", "threshold10": "杠杆寿总保额、增额寿/年金总保费≥100万；", "threshold15": "/", "threshold15Display": "/", "threshold20": "杠杆寿总保额、增额寿/年金总保费≥100万且现金>100万", "threshold20Display": "杠杆寿总保额、增额寿/年金总保费≥100万且现金>100万", "thresholdFamily": "/", "setupFee": "1.5万\n", "mgmtFee": "0.2%/年\n银行保管费：0.01%/年", "otherFee": "每年1次免费；\n超过10000元/次（每次可变更多个受益人及条款）", "append": "30万起", "beneficiary": "人数无限制；\n可为外籍", "supervisor": "可设立", "loan": "’1.0", "reduce": "’1.0\n’2.0需提前申请\n减保低于100万信托公司有权终止。", "highlights": "趸交支持2.0；\n门槛低；\n可支持信托付费\n每次可变更多个受益人及条款。一事一议", "survival": "接受（前期信托里的资金太少，无法投资，只能趴在账上）一事一议", "brand": "可用长承福", "note": "减保低于100万信托公司有权终止。", "promo": "300万起免设立费", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "杠杆寿总保额、增额寿/年金总保费≥100万；"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 100.0, "flags": ["含现金条件"], "raw": "杠杆寿总保额、增额寿/年金总保费≥100万且现金>100万"}, "family": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}}, "cats": {"loan": "部分支持", "reduce": "部分支持", "survival": "详见原文", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-8", "name": "粤财信托", "hasPromoColor": true, "region": "全国", "focusRegion": "北京、上海、深圳、广州、杭州，成都", "threshold10": "标准版：总保费≥100万\n定制版：总保费≥1000万", "threshold15": "/", "threshold15Display": "/", "threshold20": "标准版：总保费≥500万\n定制版：总保费≥1000万", "threshold20Display": "标准版：总保费≥500万\n定制版：总保费≥1000万", "thresholdFamily": "/", "setupFee": "1.初始保险金信托保单财产规模在≥100万且＜500万元 的，按2万元/单收取；\n 2.初始保险金信托保单财产规模在≥500万且＜1000万 元的，按1.5万元/单收取； \n3.初始保险金信托保单财产规模在≥1000万的，按1万元/单收取。", "mgmtFee": "固定管理费：0.3%/年；\n浮动管理费：按基础收益超额部分的20%收取", "otherFee": "信托利益分配变更：9000元/次；\n信托合同变更费：1万元/次", "append": "追加资金：200万起\n追加保单：规模50万起；2000元/单", "beneficiary": "标准版：4个\n定制版：6个\n超出2000元/人", "supervisor": "可设立", "loan": "’1.0", "reduce": "‘1.0\n’2.0（减保部分进入信托账户）", "highlights": "趸交支持2.0；\n广东地区影响大；\n合作性高。", "survival": "可以做，但不建议", "brand": "可用长承福", "note": "标准版可设立4个利益分配项，超出2000元/条；\n定制版可设立12个利益分配项，超出2000元/条。", "promo": "2.0保险金信托，一次性把续期保费放进来，资金金额大于200万可以免设立费", "parsed": {"m10": {"status": "available", "minWan": 100, "flags": ["含标准版/定制版"], "raw": "标准版：总保费≥100万\n定制版：总保费≥1000万"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 500, "flags": ["含标准版/定制版"], "raw": "标准版：总保费≥500万\n定制版：总保费≥1000万"}, "family": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}}, "cats": {"loan": "部分支持", "reduce": "部分支持", "survival": "不建议", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-9", "name": "中诚信托（浙江团队）", "hasPromoColor": true, "region": "全国", "focusRegion": "上海、江苏、安徽、江西、山东、福建、湖南、广东", "threshold10": "100万", "threshold15": "100万", "threshold15Display": "100万", "threshold20": "300万", "threshold20Display": "300万", "thresholdFamily": "/", "setupFee": "前30单免设立费（超出50单一事一议）\n信托规模超1000万元免设立费\n1万元", "mgmtFee": "0.4%/年\n\n银行保管费 0.01%/年", "otherFee": "不收取", "append": "不少于10万元，不收取追加费", "beneficiary": "中国大陆地区税务居民或者港澳台税务居民，其他国家税收居民需综合评估", "supervisor": "非必须，投资代表必须", "loan": "1.0可以，2.0不可", "reduce": "1.0&2.0均可", "highlights": "1、2.0可减保、退保，不需要一次性缴纳所有续期保费，\n2、可投外部公司产品，\n3、家族信托货币资金不低于1万元，\n4、增额终身寿按男士被保险人80岁/女士被保险人85岁身故时，保险公司赔付的保险金金额计算信托规模。", "survival": "支持", "brand": "可用长承福（多单需申请）", "note": "", "promo": "前30单免设立费", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "100万"}, "m15": {"status": "available", "minWan": 100.0, "flags": [], "raw": "100万"}, "m20": {"status": "available", "minWan": 300.0, "flags": [], "raw": "300万"}, "family": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}}, "cats": {"loan": "部分支持", "reduce": "部分支持", "survival": "支持", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-10", "name": "中诚信托（北京团队）", "hasPromoColor": true, "region": "全国", "focusRegion": "北京、上海、杭州、成都、深圳", "threshold10": "终身寿险总保额+年金险总保费≥100万\n（增额寿险男性80周岁、女性85周岁对应保额）", "threshold15": "1.0基础上，初始保单+现金≥1000万", "threshold15Display": "1.0基础上，初始保单+现金≥1000万", "threshold20": "1.0基础上，初始保单+现金≥1000万", "threshold20Display": "1.0基础上，初始保单+现金≥1000万", "thresholdFamily": "/", "setupFee": "2万元", "mgmtFee": "0.3%/年", "otherFee": "变更无费用", "append": "100万起，无费用", "beneficiary": "5个，大单可议\n（追加无费用）", "supervisor": "可设立", "loan": "原则上不允许，如1.0客户私下进行，保险公司告知，信托公司评估", "reduce": "原则上不允许，如1.0客户私下进行，保险公司告知，信托公司评估", "highlights": "\n（追加无费用）/中国籍，接受外籍（全球征税国家提供税务建议，其他提供法律及税务风险声明）、支持部分陪谈客户活动", "survival": "可以", "brand": "可用长承福（多单需申请）", "note": "保险金信托内资金依据客户风险偏好可支持全市场产品投资", "promo": "前30单免设立费", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "终身寿险总保额+年金险总保费≥100万\n（增额寿险男性80周岁、女性85周岁对应保额）"}, "m15": {"status": "available", "minWan": 1000.0, "flags": ["含现金条件"], "raw": "1.0基础上，初始保单+现金≥1000万"}, "m20": {"status": "available", "minWan": 1000.0, "flags": ["含现金条件"], "raw": "1.0基础上，初始保单+现金≥1000万"}, "family": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}}, "cats": {"loan": "不支持", "reduce": "不支持", "survival": "支持", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-11", "name": "平安信托", "hasPromoColor": true, "region": "全国", "focusRegion": "深圳、北京、上海", "threshold10": "标准版：总保费/总保额≥100万\n定制版：总保费/总保额≥1000万", "threshold15": "/", "threshold15Display": "/", "threshold20": "标准版：总保费/总保额≥100万\n定制版：总保费/总保额+现金≥1000万", "threshold20Display": "标准版：总保费/总保额≥100万\n定制版：总保费/总保额+现金≥1000万", "thresholdFamily": "总保费/总保额+现金>=1000万 其中现金部分大于300万", "setupFee": "信托规模≥1000万：1万/单；\n1000万＞信托规模≥500万：1.5万/单；\n信托规模＜500万：2万/单\n定制版：一单一议\n", "mgmtFee": "标准版：0.6%/年\n定制版：1%/年\n托管行费：0.03%/年", "otherFee": "1000元/次\n定制版追加及调整投资\n方案免费", "append": "追加保单不低于30万元 不额外收费，追加现金不低于100万", "beneficiary": "8个\n超额5000元/人/外籍受益人部分国家，港澳台，新加坡，澳大利亚可以", "supervisor": "可设立", "loan": "’1.0", "reduce": "’1.0", "highlights": "国内规模前3的信托公司；\n1.0配偶无需签字；\n全线上操作，很便捷", "survival": "不接受", "brand": "不支持", "note": "平安信托2.0需要剩余待缴保费超过100万元 ", "promo": "前50单免设立费（需预约）", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": ["含标准版/定制版"], "raw": "标准版：总保费/总保额≥100万\n定制版：总保费/总保额≥1000万"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 100, "flags": ["含标准版/定制版", "含现金条件"], "raw": "标准版：总保费/总保额≥100万\n定制版：总保费/总保额+现金≥1000万"}, "family": {"status": "available", "minWan": 1000, "flags": ["含现金条件"], "raw": "总保费/总保额+现金>=1000万 其中现金部分大于300万"}}, "cats": {"loan": "部分支持", "reduce": "部分支持", "survival": "不接受", "brand": "不支持", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-12", "name": "华润信托", "hasPromoColor": true, "region": "全国", "focusRegion": "北京、上海、广州、深圳、成都、杭州", "threshold10": "总保额或总保费（孰高）≧300万元", "threshold15": "总保额或总保费（孰高）≧300万元", "threshold15Display": "总保额或总保费（孰高）≧300万元", "threshold20": "保单+现金≧300万（初始现金≧100万，现金不投资，仅续缴保费）\n保单（≧300万）+现金≧600万（现金可投资和续缴保费）", "threshold20Display": "保单+现金≧300万（初始现金≧100万，现金不投资，仅续缴保费）\n保单（≧300万）+现金≧600万（现金可投资和续缴保费）", "thresholdFamily": "保单（900万）+现金（100万）≧1000万\n （初始现金≧100万）", "setupFee": "设立费2万元，季度调整", "mgmtFee": "标准化：0.3%/年\n定制化：0.5%/年", "otherFee": "每自然年度免费变更2次，之后5000元/次", "append": "保单：单个保额/保费（孰高）≧30万元；\n现金：单笔追加现金）≧100万元", "beneficiary": "受益人：不限人数\n\n委托人：年满18周岁中国（含港澳台）及境外自然人（美国及加拿大税务居民除外）\n\n受益人：委托人家庭成员（包含直系亲属及三代以内旁系血亲、姻亲），\n外籍受益人需根据税务意见判断是否承做，非婚生、养子女可设。", "supervisor": "可设立", "loan": "如保单发生此项情形，受托人有权决定信托终止。", "reduce": "如保单发生此项情形，受托人有权决定信托终止。", "highlights": "国务院国资委直管的骨干央企；\n综合实力行业第一；\n成立于1982年；\n连续8年“A”级评定；\n保险金信托设立门槛低；\n优惠政策支持力度大。\n\n", "survival": "接受", "brand": "不支持", "note": "/", "promo": "免设立费（需要预约政策可能临时调整需要确认）", "parsed": {"m10": {"status": "available", "minWan": 300.0, "flags": [], "raw": "总保额或总保费（孰高）≧300万元"}, "m15": {"status": "available", "minWan": 300.0, "flags": [], "raw": "总保额或总保费（孰高）≧300万元"}, "m20": {"status": "available", "minWan": 300, "flags": ["含现金条件"], "raw": "保单+现金≧300万（初始现金≧100万，现金不投资，仅续缴保费）\n保单（≧300万）+现金≧600万（现金可投资和续缴保费）"}, "family": {"status": "available", "minWan": 1000, "flags": ["含现金条件"], "raw": "保单（900万）+现金（100万）≧1000万\n （初始现金≧100万）"}}, "cats": {"loan": "限制/有条件", "reduce": "限制/有条件", "survival": "支持", "brand": "不支持", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-13", "name": "西藏信托", "hasPromoColor": true, "region": "全国", "focusRegion": "北京、成都、上海、深圳、拉萨", "threshold10": "1)增额终身寿险：总保费>=100万\n2)定额终身寿险：总保额>=100万\n3)年金险：总保费>=100万", "threshold15": "1.0基础上，初始保单+现金>=1000万", "threshold15Display": "1.0基础上，初始保单+现金>=1000万", "threshold20": "1)增额终身寿险：总保费>=100万\n2)定额终身寿险：总保额>=100万\n3)年金险：总保费>=100万\n", "threshold20Display": "1)增额终身寿险：总保费>=100万\n2)定额终身寿险：总保额>=100万\n3)年金险：总保费>=100万\n", "thresholdFamily": "增额终身寿险可依据被保险人男80周岁、女85周岁时的现金价值加上100元现金直接备案成家族信托架构", "setupFee": "免设立费", "mgmtFee": "0.2%年\n\n银行保管费 0.01%/年", "otherFee": "无", "append": "追加资金不低于100万", "beneficiary": "人数无限制", "supervisor": "可设立", "loan": "可以，依据实际保险产品约定", "reduce": "可以，依据实际保险产品约定", "highlights": "1、100%地方财政厅国有独资企业2、增额终身寿险可依据被保险人男80周岁、女85周岁时的现金价值加上100元现金直接备案成家族信托架构\n3、2.0支持减保取现", "survival": "依据保司产品而定，信托端不设限，目前以身故金为主", "brand": "可用长承福", "note": "无", "promo": "免设立费\n", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "1)增额终身寿险：总保费>=100万\n2)定额终身寿险：总保额>=100万\n3)年金险：总保费>=100万"}, "m15": {"status": "available", "minWan": 1000.0, "flags": ["含现金条件"], "raw": "1.0基础上，初始保单+现金>=1000万"}, "m20": {"status": "available", "minWan": 100.0, "flags": [], "raw": "1)增额终身寿险：总保费>=100万\n2)定额终身寿险：总保额>=100万\n3)年金险：总保费>=100万"}, "family": {"status": "available", "minWan": null, "flags": ["含现金条件"], "raw": "增额终身寿险可依据被保险人男80周岁、女85周岁时的现金价值加上100元现金直接备案成家族信托架构"}}, "cats": {"loan": "支持", "reduce": "支持", "survival": "有条件", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-14", "name": "昆仑信托", "hasPromoColor": true, "region": "全国", "focusRegion": "北京、宁波、成都、西安、沈阳、广州", "threshold10": "总保额或总保费≧300万元", "threshold15": "/", "threshold15Display": "/", "threshold20": "总保额或总保费≧300万元", "threshold20Display": "总保额或总保费≧300万元", "thresholdFamily": "/", "setupFee": "免设立费", "mgmtFee": "信托规模>=1000万元 现金部分0.2%/年\n 信托规模<1000万元 现金部分0.3%/年", "otherFee": " 代缴保费 1000元一次，每年6次免费临时分配机会，超出1000元/次。每年1次免费变更。超出5000元/次", "append": "无费用 追加单张50万保费起", "beneficiary": "人数无限制/接受外籍", "supervisor": "可设立", "loan": "’1.0", "reduce": "‘1.0\n’2.0（减保部分进入信托账户）", "highlights": "1、中国石油集团系统内公司， 安全稳健 \n2、区域作业支持客户陪谈，灵活定制满足个性化需求\n3、2.0支持减保", "survival": "可以", "brand": "可用长承福", "note": "可设置双委托人", "promo": "免设立费", "parsed": {"m10": {"status": "available", "minWan": 300.0, "flags": [], "raw": "总保额或总保费≧300万元"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 300.0, "flags": [], "raw": "总保额或总保费≧300万元"}, "family": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}}, "cats": {"loan": "部分支持", "reduce": "部分支持", "survival": "支持", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-15", "name": "长安信托", "hasPromoColor": true, "region": "全国", "focusRegion": "西北西南（西安）\n华北东北（北京）\n华南（深圳）\n华东（上海）", "threshold10": "总保额或总保费≧100万", "threshold15": "/", "threshold15Display": "/", "threshold20": "总保额或总保费≧300万", "threshold20Display": "总保额或总保费≧300万", "thresholdFamily": "总保额或总保费≧1000万", "setupFee": "• 标准化：\n1.0：8888元\n2.0：18888元\n\n• 定制化：\n1.0：20000元\n2.0：28888元", "mgmtFee": "• 标准化：0.3%/年\n\n• 定制化：0.4%/年", "otherFee": "1000元/次", "append": "单张总保费/总保额不低于100万元", "beneficiary": "中国籍，如为非英、美国籍，可一事一议", "supervisor": "可设立，相关权利义务可定制化", "loan": "不允许。信托合同中约定不得增加装入信托保单的权力负担。如出现相关情形委托人风险自担，受托人有权提前结束信托。", "reduce": "不允许。信托合同中约定不得增加装入信托保单的权力负担。如出现相关情形委托人风险自担，受托人有权提前结束信托。", "highlights": "可定制信托利益分配条款，非传统渠道只能勾选分配条款；\n可接受1.0&2.0；\n多场景，可嫁接养老信托、特需信托等场景。", "survival": "可接受，原则上单笔金额不低于50万", "brand": "可用长承福", "note": "无", "promo": "前50单免设立费", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "总保额或总保费≧100万"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 300.0, "flags": [], "raw": "总保额或总保费≧300万"}, "family": {"status": "available", "minWan": 1000.0, "flags": [], "raw": "总保额或总保费≧1000万"}}, "cats": {"loan": "不支持", "reduce": "不支持", "survival": "详见原文", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-16", "name": "中粮信托", "hasPromoColor": true, "region": "全国", "focusRegion": "", "threshold10": "总保额或总保费≧200万元（单张不低于100万）", "threshold15": "/", "threshold15Display": "/", "threshold20": "总保费或总保额+现金（现金需覆盖待缴保费）≧1000万", "threshold20Display": "总保费或总保额+现金（现金需覆盖待缴保费）≧1000万", "thresholdFamily": "现金+保单≧1000万", "setupFee": "2万", "mgmtFee": "0.3%/年银行 \n保管费 0.01%/年", "otherFee": "每3年可免费变更一次，超过1次，5000元/次", "append": "单张总保费/总保额不低于100万元", "beneficiary": "可接受 ，规模3000万以上可一事一议", "supervisor": "可设立", "loan": "’1.0", "reduce": "’1.0", "highlights": "1.0配偶无需签字；\n全线上操作，很便捷", "survival": "可接受，原则上单笔金额不低于30万", "brand": "线上版不支持，定制化可以", "note": "", "promo": "线上app申请免设立费", "parsed": {"m10": {"status": "available", "minWan": 200, "flags": [], "raw": "总保额或总保费≧200万元（单张不低于100万）"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 1000.0, "flags": ["含现金条件", "需覆盖/预存续期保费"], "raw": "总保费或总保额+现金（现金需覆盖待缴保费）≧1000万"}, "family": {"status": "available", "minWan": 1000.0, "flags": ["含现金条件"], "raw": "现金+保单≧1000万"}}, "cats": {"loan": "部分支持", "reduce": "部分支持", "survival": "详见原文", "brand": "不支持", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-17", "name": "江苏信托", "hasPromoColor": true, "region": "全国", "focusRegion": "优先长三角区域", "threshold10": "★寿险：总保费或总保额>=300万（定额：总保额；增额总保费）；\n★年金险：总保费>=300万（总保费）。\n★100-300万：涉及设立费，一事一议\n★单张保单规模不低于100万元。\n★投被保人可以不一致，投保人=委托人即可", "threshold15": "/", "threshold15Display": "/", "threshold20": "★总规模不低于600万，且现金资产>=剩余未交保费+300万元\n★保单规模计算逻辑及单张规模要求同1.0模式\n★提前置入所有保费", "threshold20Display": "★总规模不低于600万，且现金资产>=剩余未交保费+300万元\n★保单规模计算逻辑及单张规模要求同1.0模式\n★提前置入所有保费", "thresholdFamily": "1000万规模+最低1万元现金", "setupFee": "★信托规模100-300万：设立费15000元，可一事一议\n★300万以上免设立费，无单数限制", "mgmtFee": "0.2%/年\n银行保管费：0.01%/年", "otherFee": "不限制变更次数，变更全免费。", "append": "单张总保费/总保额不低于100万元 现金100万起", "beneficiary": "中国税收居民（外籍须律师出具法律意见书，费用委托人承担，视情况5-20万元不定）\n受益人需提供证明受益人为的委托人家族成员，包括血亲、姻亲等", "supervisor": "中国税收居民", "loan": "不建议", "reduce": "不建议", "highlights": "设立流程较为简便，可以提供支持，期间变更不收取非要，小单设立费可以一事一议。", "survival": "不接受", "brand": "可用长承福", "note": "", "promo": "300万以上免设立费", "parsed": {"m10": {"status": "available", "minWan": 300, "flags": ["100-300万可议", "一事一议"], "raw": "★寿险：总保费或总保额>=300万（定额：总保额；增额总保费）；\n★年金险：总保费>=300万（总保费）。\n★100-300万：涉及设立费，一事一议\n★单张保单规模不低于100万元。\n★投被保人可以不一致，投保人=委托人即可", "altMinWan": 100}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "/"}, "m20": {"status": "available", "minWan": 600, "flags": ["含现金条件", "需覆盖/预存续期保费"], "raw": "★总规模不低于600万，且现金资产>=剩余未交保费+300万元\n★保单规模计算逻辑及单张规模要求同1.0模式\n★提前置入所有保费"}, "family": {"status": "available", "minWan": 1000, "flags": ["含现金条件"], "raw": "1000万规模+最低1万元现金"}}, "cats": {"loan": "不建议", "reduce": "不建议", "survival": "不接受", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-18", "name": "华能贵诚信托", "hasPromoColor": true, "region": "全国", "focusRegion": "", "threshold10": "\n1、信托规模不低于100万元，信托财产可仅为保单，单张保单不低于50万元；\n2、保单按总保费（针对增额终身寿险和年金险）/总保额（针对定额终身寿险）计入信托规模；\n", "threshold15": "1、信托规模不低于100万元，信托财产为保单+现金，单张保单不低于50万元，现金不低于50万元；\n2、按总保费（针对增额终身寿险和年金险）/总保额（针对定额终身寿险）计入信托规模；", "threshold15Display": "1、信托规模不低于100万元，信托财产为保单+现金，单张保单不低于50万元，现金不低于50万元；\n2、按总保费（针对增额终身寿险和年金险）/总保额（针对定额终身寿险）计入信托规模；", "threshold20": "1、信托规模不低于100万元，信托财产为保单+现金；\n2、按总保费（针对增额终身寿险和年金险）/总保额（针对定额终身寿险）计入信托规模；\n3、剩余未缴纳保费应全部交付进信托；", "threshold20Display": "1、信托规模不低于100万元，信托财产为保单+现金；\n2、按总保费（针对增额终身寿险和年金险）/总保额（针对定额终身寿险）计入信托规模；\n3、剩余未缴纳保费应全部交付进信托；", "thresholdFamily": "现金+保单≧1000万", "setupFee": "免设立费", "mgmtFee": "信托管理费0.2-0.3%/年（视情况而异），银行保管费0-0.01%/年", "otherFee": "每年可免费变更1次", "append": "追加保单投保人与委托人一致，追加保单/资金不低于50万元", "beneficiary": "受益人需为委托人亲属并提供关系证明，国籍为中国籍、香港、澳门、美、加、澳、新加坡和台湾税务居民也可以作为受益人，但需出具税务意见，费用10万人民币左右，需要客户缴纳", "supervisor": "按委托人意愿设立", "loan": "不支持", "reduce": "不支持", "highlights": "不按受益人数分档收费、无变更费用（每年1次）、定制化设计方案亦不另行收费 配偶需签字但不用双录", "survival": "生存金优先进入万能账户，50万以上可以已进入信托", "brand": "可用长承福", "note": "", "promo": "免设立费", "parsed": {"m10": {"status": "available", "minWan": 100, "flags": [], "raw": "1、信托规模不低于100万元，信托财产可仅为保单，单张保单不低于50万元；\n2、保单按总保费（针对增额终身寿险和年金险）/总保额（针对定额终身寿险）计入信托规模；"}, "m15": {"status": "available", "minWan": 100, "flags": ["含现金条件"], "raw": "1、信托规模不低于100万元，信托财产为保单+现金，单张保单不低于50万元，现金不低于50万元；\n2、按总保费（针对增额终身寿险和年金险）/总保额（针对定额终身寿险）计入信托规模；"}, "m20": {"status": "available", "minWan": 100.0, "flags": ["含现金条件", "需覆盖/预存续期保费"], "raw": "1、信托规模不低于100万元，信托财产为保单+现金；\n2、按总保费（针对增额终身寿险和年金险）/总保额（针对定额终身寿险）计入信托规模；\n3、剩余未缴纳保费应全部交付进信托；"}, "family": {"status": "available", "minWan": 1000.0, "flags": ["含现金条件"], "raw": "现金+保单≧1000万"}}, "cats": {"loan": "不支持", "reduce": "不支持", "survival": "详见原文", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-19", "name": "财信信托", "hasPromoColor": true, "region": "全国", "focusRegion": "以湖南省内为主，可全国展业", "threshold10": "原则上定额终身寿险：基本保额不低于100万元；增额终身寿险和年金险：应交保费总额不低于100万元。", "threshold15": "同左", "threshold15Display": "原则上定额终身寿险：基本保额不低于100万元；增额终身寿险和年金险：应交保费总额不低于100万元。", "threshold20": "同左", "threshold20Display": "原则上定额终身寿险：基本保额不低于100万元；增额终身寿险和年金险：应交保费总额不低于100万元。", "thresholdFamily": "1000万起", "setupFee": "初始无现金资产的，原则上按5000元-1.5万元/单收取设立费，具体视信托架构复杂程度而定", "mgmtFee": "参考0.3%/年，具体视信托架构复杂程度而定", "otherFee": "每自然年度可免费变更2次，超过的从第3次起，按5000元/次收取变更费（信托公司有权减免）", "append": "1.0模式不允许追加现金，2.0模式仅允许追加不超过代缴保费总金额的现金，可接受保单追加，建议单张保单金额不低于30万", "beneficiary": "受益人仅限委托人本人及其亲属，仅限中国籍", "supervisor": "监察人仅限委托人亲属", "loan": "不支持", "reduce": "需经受托人书面同意", "highlights": "深厚的政府背景（湖南省财政厅下属全资国企）、丰富的金融资源、稳健的风控体系、高素质的业务团队、优秀的品牌形象", "survival": "不支持", "brand": "可用长承福", "note": "2.0可允许客户分批缴纳续期保费（需达1000万门槛）", "promo": "免设立费", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "原则上定额终身寿险：基本保额不低于100万元；增额终身寿险和年金险：应交保费总额不低于100万元。"}, "m15": {"status": "available", "minWan": 100.0, "flags": ["同1.0"], "raw": "同左"}, "m20": {"status": "available", "minWan": 100.0, "flags": ["同1.0"], "raw": "同左"}, "family": {"status": "available", "minWan": 1000.0, "flags": [], "raw": "1000万起"}}, "cats": {"loan": "不支持", "reduce": "有条件", "survival": "不支持", "brand": "可用长承福", "setupFeeFree": true, "hasPromo": true}}, {"id": "ins-20", "name": "中原信托", "hasPromoColor": false, "region": "全国", "focusRegion": "立足河南，面向全国。在北京、上海、深圳、广州、南京、杭州等城市设置了15个业务团队。", "threshold10": "普通终身寿保额（或普通两全险保额）+年金（或增额终身寿或增额两全险）保费≥100万", "threshold15": "-", "threshold15Display": "-", "threshold20": "保额/保费+现金≥100万", "threshold20Display": "保额/保费+现金≥100万", "thresholdFamily": "1000万起", "setupFee": "1.5万元", "mgmtFee": "理赔金进入后按0.3%/年收取信托报酬", "otherFee": "信托生效后，委托人每五年可免费进行两次变更，超过两次后的单次事项变更需向受托人支付信托要素调整费【2,000】元", "append": "委托人拟追加现金形式信托财产的，现金金额不得低于人民币100万元；拟追加保险金请求权形式的信托财产的，追加保险金请求权的规模不得低于人民币100万", "beneficiary": "受益人需为委托人亲属。受益人需自行申报缴纳依其国籍、住所地规定产生的税费；若受益人拥有中国以外国家 / 地区税务居民身份，应于 30 日内书面告知受托人。", "supervisor": "-", "loan": "若委托人在一年内因保单贷款等原因导致本信托撤销、终止，则需向受托人缴付信托设立费【1.5】万元。", "reduce": "若投保人变更为受托人，在信托财产规模不低于2000万元时，委托人（原投保人）有权要求减保", "highlights": "1.0/2.0均支持；支持培训、陪谈陪访；全流程线上化；可接受多家保司保单装入。", "survival": "是", "brand": "是", "note": "", "promo": "无", "parsed": {"m10": {"status": "available", "minWan": 100.0, "flags": [], "raw": "普通终身寿保额（或普通两全险保额）+年金（或增额终身寿或增额两全险）保费≥100万"}, "m15": {"status": "not_offered", "minWan": null, "flags": [], "raw": "-"}, "m20": {"status": "available", "minWan": 100.0, "flags": ["含现金条件"], "raw": "保额/保费+现金≥100万"}, "family": {"status": "available", "minWan": 1000.0, "flags": [], "raw": "1000万起"}}, "cats": {"loan": "详见原文", "reduce": "详见原文", "survival": "支持", "brand": "是", "setupFeeFree": false, "hasPromo": false}}], "partners": [{"id": "p-2", "name": "北京信托", "note": "标红仅支持1.0，黑色1.0、2.0均支持", "raw": "太平人寿、横琴人寿、复星保德信、华夏人寿、长生人寿、招商信诺、长城人寿、君康人寿、信美人寿\n同方全球人寿、华贵人寿、瑞泰人寿、北京人寿、陆家嘴国泰、友邦人寿、百年人寿、国富人寿、中英人寿\n鼎诚人寿、幸福人寿、太平养老人寿、信泰人寿、合众人寿、中意人寿、中信保诚人寿、华泰人寿、中银三星人寿、英大人寿、大家保险、爱心人寿、中荷人寿、小康人寿、泰康人寿、弘康人寿、昆仑健康、珠江人寿、国民养老、德华安顾人寿、阳光人寿、大家养老", "insurers": [{"name": "太平人寿", "note": "", "support": "仅1.0", "raw": "太平人寿"}, {"name": "横琴人寿", "note": "", "support": "1.0+2.0", "raw": "横琴人寿"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}, {"name": "华夏人寿", "note": "", "support": "1.0+2.0", "raw": "华夏人寿"}, {"name": "长生人寿", "note": "", "support": "仅1.0", "raw": "长生人寿"}, {"name": "招商信诺", "note": "", "support": "仅1.0", "raw": "招商信诺"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "君康人寿", "note": "", "support": "仅1.0", "raw": "君康人寿"}, {"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "同方全球人寿", "note": "", "support": "1.0+2.0", "raw": "同方全球人寿"}, {"name": "华贵人寿", "note": "", "support": "1.0+2.0", "raw": "华贵人寿"}, {"name": "瑞泰人寿", "note": "", "support": "1.0+2.0", "raw": "瑞泰人寿"}, {"name": "北京人寿", "note": "", "support": "仅1.0", "raw": "北京人寿"}, {"name": "陆家嘴国泰", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰"}, {"name": "友邦人寿", "note": "", "support": "1.0+2.0", "raw": "友邦人寿"}, {"name": "百年人寿", "note": "", "support": "仅1.0", "raw": "百年人寿"}, {"name": "国富人寿", "note": "", "support": "1.0+2.0", "raw": "国富人寿"}, {"name": "中英人寿", "note": "", "support": "仅1.0", "raw": "中英人寿"}, {"name": "鼎诚人寿", "note": "", "support": "仅1.0", "raw": "鼎诚人寿"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}, {"name": "太平养老人寿", "note": "", "support": "仅1.0", "raw": "太平养老人寿"}, {"name": "信泰人寿", "note": "", "support": "仅1.0", "raw": "信泰人寿"}, {"name": "合众人寿", "note": "", "support": "仅1.0", "raw": "合众人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "中信保诚人寿", "note": "", "support": "1.0+2.0", "raw": "中信保诚人寿"}, {"name": "华泰人寿", "note": "", "support": "仅1.0", "raw": "华泰人寿"}, {"name": "中银三星人寿", "note": "", "support": "仅1.0", "raw": "中银三星人寿"}, {"name": "英大人寿", "note": "", "support": "仅1.0", "raw": "英大人寿"}, {"name": "大家保险", "note": "", "support": "1.0+2.0", "raw": "大家保险"}, {"name": "爱心人寿", "note": "", "support": "1.0+2.0", "raw": "爱心人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "小康人寿", "note": "", "support": "1.0+2.0", "raw": "小康人寿"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "弘康人寿", "note": "", "support": "1.0+2.0", "raw": "弘康人寿"}, {"name": "昆仑健康", "note": "", "support": "1.0+2.0", "raw": "昆仑健康"}, {"name": "珠江人寿", "note": "", "support": "仅1.0", "raw": "珠江人寿"}, {"name": "国民养老", "note": "", "support": "仅1.0", "raw": "国民养老"}, {"name": "德华安顾人寿", "note": "", "support": "1.0+2.0", "raw": "德华安顾人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "大家养老", "note": "", "support": "1.0+2.0", "raw": "大家养老"}]}, {"id": "p-3", "name": "五矿信托", "note": "标红仅支持1.0，黑色1.0、2.0均支持", "raw": "泰康人寿 、  利安人寿 、友邦保险、 百年人寿 、德华安顾、 富德生命 \n大都会人寿 、横琴人寿、恒大人寿 （海港）、人保 、信泰人寿   北大方正人寿、信美人寿、 中意人寿 、建信人寿 同方全球 、阳光人寿   幸福人寿 、上海人寿  太平洋保险 、光大永明  中信保城、大家人寿 恒安标准人寿、北京人寿  华夏人寿 （瑞众）、招商信诺  新华人寿、复星保德信   东吴人寿、长城人寿 大家养老 、太平人寿 弘康人寿 、 工银安盛   交银人寿 、中德安联  陆家嘴国泰、 招商仁和  国民养老 、英大人寿 汇丰人寿、中宏人寿 、 中汇人寿 、国华人寿、 海保人寿、 中荷人寿   \n", "insurers": [{"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "利安人寿", "note": "", "support": "1.0+2.0", "raw": "利安人寿"}, {"name": "友邦保险", "note": "", "support": "1.0+2.0", "raw": "友邦保险"}, {"name": "百年人寿", "note": "", "support": "1.0+2.0", "raw": "百年人寿"}, {"name": "德华安顾", "note": "", "support": "1.0+2.0", "raw": "德华安顾"}, {"name": "富德生命", "note": "", "support": "仅1.0", "raw": "富德生命"}, {"name": "大都会人寿", "note": "", "support": "1.0+2.0", "raw": "大都会人寿"}, {"name": "横琴人寿", "note": "", "support": "1.0+2.0", "raw": "横琴人寿"}, {"name": "恒大人寿", "note": "（海港）", "support": "1.0+2.0", "raw": "恒大人寿 （海港）"}, {"name": "人保", "note": "", "support": "仅1.0", "raw": "人保"}, {"name": "信泰人寿", "note": "", "support": "仅1.0", "raw": "信泰人寿"}, {"name": "北大方正人寿", "note": "", "support": "仅1.0", "raw": "北大方正人寿"}, {"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "建信人寿", "note": "", "support": "1.0+2.0", "raw": "建信人寿"}, {"name": "同方全球", "note": "", "support": "1.0+2.0", "raw": "同方全球"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "幸福人寿", "note": "", "support": "仅1.0", "raw": "幸福人寿"}, {"name": "上海人寿", "note": "", "support": "1.0+2.0", "raw": "上海人寿"}, {"name": "太平洋保险", "note": "", "support": "仅1.0", "raw": "太平洋保险"}, {"name": "光大永明", "note": "", "support": "1.0+2.0", "raw": "光大永明"}, {"name": "中信保城", "note": "", "support": "1.0+2.0", "raw": "中信保城"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "恒安标准人寿", "note": "", "support": "1.0+2.0", "raw": "恒安标准人寿"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "华夏人寿", "note": "（瑞众）", "support": "仅1.0", "raw": "华夏人寿（瑞众）"}, {"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "新华人寿", "note": "", "support": "1.0+2.0", "raw": "新华人寿"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}, {"name": "东吴人寿", "note": "", "support": "仅1.0", "raw": "东吴人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "大家养老", "note": "", "support": "1.0+2.0", "raw": "大家养老"}, {"name": "太平人寿", "note": "", "support": "仅1.0", "raw": "太平人寿"}, {"name": "弘康人寿", "note": "", "support": "1.0+2.0", "raw": "弘康人寿"}, {"name": "工银安盛", "note": "", "support": "仅1.0", "raw": "工银安盛"}, {"name": "交银人寿", "note": "", "support": "1.0+2.0", "raw": "交银人寿"}, {"name": "中德安联", "note": "", "support": "1.0+2.0", "raw": "中德安联"}, {"name": "陆家嘴国泰", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰"}, {"name": "招商仁和", "note": "", "support": "1.0+2.0", "raw": "招商仁和"}, {"name": "国民养老", "note": "", "support": "仅1.0", "raw": "国民养老"}, {"name": "英大人寿", "note": "", "support": "1.0+2.0", "raw": "英大人寿"}, {"name": "汇丰人寿", "note": "", "support": "1.0+2.0", "raw": "汇丰人寿"}, {"name": "中宏人寿", "note": "", "support": "1.0+2.0", "raw": "中宏人寿"}, {"name": "中汇人寿", "note": "", "support": "1.0+2.0", "raw": "中汇人寿"}, {"name": "国华人寿", "note": "", "support": "1.0+2.0", "raw": "国华人寿"}, {"name": "海保人寿", "note": "", "support": "仅1.0", "raw": "海保人寿"}, {"name": "中荷人寿", "note": "", "support": "仅1.0", "raw": "中荷人寿"}]}, {"id": "p-4", "name": "国投泰康信托", "note": "标红仅支持1.0，黑色1.0、2.0均支持", "raw": "\n太平（直销一事一议；）、泰康人寿、大都会、复星保德信、中意、同方、中信保诚、大家人寿、前海、国华、中汇人寿、信美、中宏、东方嘉富人寿、中英人寿、上海人寿、德华安顾、安联、横琴、幸福、长城人寿、国宝人寿、光大永明、中荷人寿、招商信诺、平安人寿、鼎诚人寿、太平洋人寿、利安人寿、阳光人寿、小康人寿、陆家嘴人寿、北京人寿、交银人寿、百年人寿、弘康、信泰（已于2023年12月开始可办理保险金信托2.0业务，目前仅针对2023年11月之后投保的新保单放开2.0业务，其他存量保单仅支持1.0业务）、海港人寿、招商仁和、新华、瑞泰人寿、友邦人寿\n富德生命、君康人寿、华夏人寿、工银安盛、泰康养老、恒安标准、北大方正、人保寿险、中国人寿（银保个险渠道产品不支持装入）、中邮人寿、农银人寿、英大人寿、合众人寿。\n和谐健康待有人寿产品后合作", "insurers": [{"name": "太平", "note": "（直销一事一议；）", "support": "1.0+2.0", "raw": "太平（直销一事一议；）"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "大都会", "note": "", "support": "1.0+2.0", "raw": "大都会"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}, {"name": "中意", "note": "", "support": "1.0+2.0", "raw": "中意"}, {"name": "同方", "note": "", "support": "1.0+2.0", "raw": "同方"}, {"name": "中信保诚", "note": "", "support": "1.0+2.0", "raw": "中信保诚"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "前海", "note": "", "support": "1.0+2.0", "raw": "前海"}, {"name": "国华", "note": "", "support": "1.0+2.0", "raw": "国华"}, {"name": "中汇人寿", "note": "", "support": "1.0+2.0", "raw": "中汇人寿"}, {"name": "信美", "note": "", "support": "1.0+2.0", "raw": "信美"}, {"name": "中宏", "note": "", "support": "1.0+2.0", "raw": "中宏"}, {"name": "东方嘉富人寿", "note": "", "support": "1.0+2.0", "raw": "东方嘉富人寿"}, {"name": "中英人寿", "note": "", "support": "1.0+2.0", "raw": "中英人寿"}, {"name": "上海人寿", "note": "", "support": "1.0+2.0", "raw": "上海人寿"}, {"name": "德华安顾", "note": "", "support": "1.0+2.0", "raw": "德华安顾"}, {"name": "安联", "note": "", "support": "1.0+2.0", "raw": "安联"}, {"name": "横琴", "note": "", "support": "1.0+2.0", "raw": "横琴"}, {"name": "幸福", "note": "", "support": "1.0+2.0", "raw": "幸福"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "国宝人寿", "note": "", "support": "1.0+2.0", "raw": "国宝人寿"}, {"name": "光大永明", "note": "", "support": "1.0+2.0", "raw": "光大永明"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "平安人寿", "note": "", "support": "1.0+2.0", "raw": "平安人寿"}, {"name": "鼎诚人寿", "note": "", "support": "1.0+2.0", "raw": "鼎诚人寿"}, {"name": "太平洋人寿", "note": "", "support": "1.0+2.0", "raw": "太平洋人寿"}, {"name": "利安人寿", "note": "", "support": "1.0+2.0", "raw": "利安人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "小康人寿", "note": "", "support": "1.0+2.0", "raw": "小康人寿"}, {"name": "陆家嘴人寿", "note": "", "support": "1.0+2.0", "raw": "陆家嘴人寿"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "交银人寿", "note": "", "support": "1.0+2.0", "raw": "交银人寿"}, {"name": "百年人寿", "note": "", "support": "1.0+2.0", "raw": "百年人寿"}, {"name": "弘康", "note": "", "support": "1.0+2.0", "raw": "弘康"}, {"name": "信泰", "note": "（已于2023年12月开始可办理保险金信托2.0业务，目前仅针对2023年11月之后投保的新保单放开2.0业务，其他存量保单仅支持1.0业务）", "support": "1.0+2.0", "raw": "信泰（已于2023年12月开始可办理保险金信托2.0业务，目前仅针对2023年11月之后投保的新保单放开2.0业务，其他存量保单仅支持1.0业务）"}, {"name": "海港人寿", "note": "", "support": "1.0+2.0", "raw": "海港人寿"}, {"name": "招商仁和", "note": "", "support": "1.0+2.0", "raw": "招商仁和"}, {"name": "新华", "note": "", "support": "1.0+2.0", "raw": "新华"}, {"name": "瑞泰人寿", "note": "", "support": "1.0+2.0", "raw": "瑞泰人寿"}, {"name": "友邦人寿", "note": "", "support": "1.0+2.0", "raw": "友邦人寿"}, {"name": "富德生命", "note": "", "support": "仅1.0", "raw": "富德生命"}, {"name": "君康人寿", "note": "", "support": "仅1.0", "raw": "君康人寿"}, {"name": "华夏人寿", "note": "", "support": "仅1.0", "raw": "华夏人寿"}, {"name": "工银安盛", "note": "", "support": "仅1.0", "raw": "工银安盛"}, {"name": "泰康养老", "note": "", "support": "仅1.0", "raw": "泰康养老"}, {"name": "恒安标准", "note": "", "support": "仅1.0", "raw": "恒安标准"}, {"name": "北大方正", "note": "", "support": "仅1.0", "raw": "北大方正"}, {"name": "人保寿险", "note": "", "support": "仅1.0", "raw": "人保寿险"}, {"name": "中国人寿", "note": "（银保个险渠道产品不支持装入）", "support": "仅1.0", "raw": "中国人寿（银保个险渠道产品不支持装入）"}, {"name": "中邮人寿", "note": "", "support": "仅1.0", "raw": "中邮人寿"}, {"name": "农银人寿", "note": "", "support": "仅1.0", "raw": "农银人寿"}, {"name": "英大人寿", "note": "", "support": "仅1.0", "raw": "英大人寿"}, {"name": "合众人寿。", "note": "", "support": "仅1.0", "raw": "合众人寿。"}, {"name": "和谐健康待有人寿产品后合作", "note": "", "support": "1.0+2.0", "raw": "和谐健康待有人寿产品后合作"}]}, {"id": "p-5", "name": "大业信托", "note": "黑色1.0、2.0均支持", "raw": "阳光人寿、幸福人寿、信美人寿、中英人寿、中荷人寿、长城人寿、陆家嘴国泰人寿、北京人寿、中美联泰大都会人寿保险", "insurers": [{"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}, {"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "中英人寿", "note": "", "support": "1.0+2.0", "raw": "中英人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "陆家嘴国泰人寿", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰人寿"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "中美联泰大都会人寿保险", "note": "", "support": "1.0+2.0", "raw": "中美联泰大都会人寿保险"}]}, {"id": "p-6", "name": "粤财信托", "note": "标红仅支持1.0，黑色1.0、2.0均支持", "raw": "泰康人寿 、 同方全球人寿、陆家嘴国泰人寿、中意人寿、幸福人寿、信美相互、横琴人寿、中汇人寿、招商仁和人寿、珠江人寿、阳光人寿、长城人寿、海港人寿、鼎诚人寿、中英人寿、大家人寿、瑞泰人寿", "insurers": [{"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "同方全球人寿", "note": "", "support": "1.0+2.0", "raw": "同方全球人寿"}, {"name": "陆家嘴国泰人寿", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}, {"name": "信美相互", "note": "", "support": "1.0+2.0", "raw": "信美相互"}, {"name": "横琴人寿", "note": "", "support": "1.0+2.0", "raw": "横琴人寿"}, {"name": "中汇人寿", "note": "", "support": "1.0+2.0", "raw": "中汇人寿"}, {"name": "招商仁和人寿", "note": "", "support": "1.0+2.0", "raw": "招商仁和人寿"}, {"name": "珠江人寿", "note": "", "support": "1.0+2.0", "raw": "珠江人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "海港人寿", "note": "", "support": "1.0+2.0", "raw": "海港人寿"}, {"name": "鼎诚人寿", "note": "", "support": "1.0+2.0", "raw": "鼎诚人寿"}, {"name": "中英人寿", "note": "", "support": "1.0+2.0", "raw": "中英人寿"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "瑞泰人寿", "note": "", "support": "仅1.0", "raw": "瑞泰人寿"}]}, {"id": "p-7", "name": "中诚信托", "note": "黑色1.0、2.0均支持", "raw": "人保寿险、 中荷人寿 、百年人寿、德华安顾、信美相互社、横琴人寿\n大都会、华贵人寿、人保健康、合众保险、中德安联、复星保德信、幸福人寿、建信人寿、长城人寿、泰康人寿、华夏保险\n北京人寿、招商信诺、大家人寿、海港人寿、中意人寿、阳光人寿、信泰人寿、中信保诚、国华人寿", "insurers": [{"name": "人保寿险", "note": "", "support": "1.0+2.0", "raw": "人保寿险"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "百年人寿", "note": "", "support": "1.0+2.0", "raw": "百年人寿"}, {"name": "德华安顾", "note": "", "support": "1.0+2.0", "raw": "德华安顾"}, {"name": "信美相互社", "note": "", "support": "1.0+2.0", "raw": "信美相互社"}, {"name": "横琴人寿", "note": "", "support": "1.0+2.0", "raw": "横琴人寿"}, {"name": "大都会", "note": "", "support": "1.0+2.0", "raw": "大都会"}, {"name": "华贵人寿", "note": "", "support": "1.0+2.0", "raw": "华贵人寿"}, {"name": "人保健康", "note": "", "support": "1.0+2.0", "raw": "人保健康"}, {"name": "合众保险", "note": "", "support": "1.0+2.0", "raw": "合众保险"}, {"name": "中德安联", "note": "", "support": "1.0+2.0", "raw": "中德安联"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}, {"name": "建信人寿", "note": "", "support": "1.0+2.0", "raw": "建信人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "华夏保险", "note": "", "support": "1.0+2.0", "raw": "华夏保险"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "海港人寿", "note": "", "support": "1.0+2.0", "raw": "海港人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "信泰人寿", "note": "", "support": "1.0+2.0", "raw": "信泰人寿"}, {"name": "中信保诚", "note": "", "support": "1.0+2.0", "raw": "中信保诚"}, {"name": "国华人寿", "note": "", "support": "1.0+2.0", "raw": "国华人寿"}]}, {"id": "p-8", "name": "平安信托", "note": "黑色1.0、2.0均支持", "raw": "平安人寿、大家人寿、上海人寿、平安养老、大都会人寿、同方全球人寿\n长城人寿、中邮人寿、瑞众人寿富德生命人寿、信泰人寿、幸福人寿、利安人寿\n中意人寿、光大永明人寿、英大、泰和人寿、横琴人寿、信美人寿\n陆家嘴国泰人寿、阳光人寿、中荷人寿、中韩人寿、安联人寿、中英人寿", "insurers": [{"name": "平安人寿", "note": "", "support": "1.0+2.0", "raw": "平安人寿"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "上海人寿", "note": "", "support": "1.0+2.0", "raw": "上海人寿"}, {"name": "平安养老", "note": "", "support": "1.0+2.0", "raw": "平安养老"}, {"name": "大都会人寿", "note": "", "support": "1.0+2.0", "raw": "大都会人寿"}, {"name": "同方全球人寿", "note": "", "support": "1.0+2.0", "raw": "同方全球人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "中邮人寿", "note": "", "support": "1.0+2.0", "raw": "中邮人寿"}, {"name": "瑞众人寿富德生命人寿", "note": "", "support": "1.0+2.0", "raw": "瑞众人寿富德生命人寿"}, {"name": "信泰人寿", "note": "", "support": "1.0+2.0", "raw": "信泰人寿"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}, {"name": "利安人寿", "note": "", "support": "1.0+2.0", "raw": "利安人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "光大永明人寿", "note": "", "support": "1.0+2.0", "raw": "光大永明人寿"}, {"name": "英大", "note": "", "support": "1.0+2.0", "raw": "英大"}, {"name": "泰和人寿", "note": "", "support": "1.0+2.0", "raw": "泰和人寿"}, {"name": "横琴人寿", "note": "", "support": "1.0+2.0", "raw": "横琴人寿"}, {"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "陆家嘴国泰人寿", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "中韩人寿", "note": "", "support": "1.0+2.0", "raw": "中韩人寿"}, {"name": "安联人寿", "note": "", "support": "1.0+2.0", "raw": "安联人寿"}, {"name": "中英人寿", "note": "", "support": "1.0+2.0", "raw": "中英人寿"}]}, {"id": "p-9", "name": "华润信托", "note": "标红仅支持1.0，黑色1.0、2.0均支持", "raw": "交银人寿、新华人寿、阳光人寿、平安人寿、中国人民人寿保险、太平人寿（首单300万单张保单，追加无限制）、泰康人寿、招商仁和人寿、中信保诚保险、瑞众人寿(原华夏人寿)、恒安标准人寿、横琴人寿、太平洋人寿（单张保单100万）、友邦人寿（单张保单100万）、中宏人寿、国民养老保险、中英人寿、工银安盛人寿、长城人寿、招商信诺、同方全球、海港人寿、大都会人寿、北京人寿、中意人寿、复星保德信、信泰人寿、中荷人寿、农银人寿、英大人寿、中邮保险（单张保单100万）、光大永明人寿（单张保单20万）", "insurers": [{"name": "交银人寿", "note": "", "support": "1.0+2.0", "raw": "交银人寿"}, {"name": "新华人寿", "note": "", "support": "1.0+2.0", "raw": "新华人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "平安人寿", "note": "", "support": "1.0+2.0", "raw": "平安人寿"}, {"name": "中国人民人寿保险", "note": "", "support": "1.0+2.0", "raw": "中国人民人寿保险"}, {"name": "太平人寿", "note": "（首单300万单张保单，追加无限制）", "support": "1.0+2.0", "raw": "太平人寿（首单300万单张保单，追加无限制）"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "招商仁和人寿", "note": "", "support": "1.0+2.0", "raw": "招商仁和人寿"}, {"name": "中信保诚保险", "note": "", "support": "1.0+2.0", "raw": "中信保诚保险"}, {"name": "瑞众人寿", "note": "(原华夏人寿)", "support": "仅1.0", "raw": "瑞众人寿(原华夏人寿)"}, {"name": "恒安标准人寿", "note": "", "support": "仅1.0", "raw": "恒安标准人寿"}, {"name": "横琴人寿", "note": "", "support": "1.0+2.0", "raw": "横琴人寿"}, {"name": "太平洋人寿", "note": "（单张保单100万）", "support": "1.0+2.0", "raw": "太平洋人寿（单张保单100万）"}, {"name": "友邦人寿", "note": "（单张保单100万）", "support": "1.0+2.0", "raw": "友邦人寿（单张保单100万）"}, {"name": "中宏人寿", "note": "", "support": "1.0+2.0", "raw": "中宏人寿"}, {"name": "国民养老保险", "note": "", "support": "仅1.0", "raw": "国民养老保险"}, {"name": "中英人寿", "note": "", "support": "1.0+2.0", "raw": "中英人寿"}, {"name": "工银安盛人寿", "note": "", "support": "1.0+2.0", "raw": "工银安盛人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "同方全球", "note": "", "support": "1.0+2.0", "raw": "同方全球"}, {"name": "海港人寿", "note": "", "support": "1.0+2.0", "raw": "海港人寿"}, {"name": "大都会人寿", "note": "", "support": "1.0+2.0", "raw": "大都会人寿"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}, {"name": "信泰人寿", "note": "", "support": "1.0+2.0", "raw": "信泰人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "农银人寿", "note": "", "support": "仅1.0", "raw": "农银人寿"}, {"name": "英大人寿", "note": "", "support": "仅1.0", "raw": "英大人寿"}, {"name": "中邮保险", "note": "（单张保单100万）", "support": "仅1.0", "raw": "中邮保险（单张保单100万）"}, {"name": "光大永明人寿", "note": "（单张保单20万）", "support": "仅1.0", "raw": "光大永明人寿（单张保单20万）"}]}, {"id": "p-10", "name": "西藏信托", "note": "黑色1.0、2.0均支持", "raw": "信美人寿、大家人寿、北京人寿、横琴人寿、弘康人寿、长城人寿、泰康人寿、中宏人寿、复星保德信、阳光人寿、陆家嘴国泰人寿、中荷人寿、幸福人寿", "insurers": [{"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "横琴人寿", "note": "", "support": "1.0+2.0", "raw": "横琴人寿"}, {"name": "弘康人寿", "note": "", "support": "1.0+2.0", "raw": "弘康人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "中宏人寿", "note": "", "support": "1.0+2.0", "raw": "中宏人寿"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "陆家嘴国泰人寿", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}]}, {"id": "p-11", "name": "昆仑信托", "note": "黑色1.0、2.0均支持", "raw": "中意人寿、泰康人寿、长城人寿、阳光人寿\n长生人寿、中荷人寿、华泰人寿、国富人寿、\n中英人寿、中国人保、同方全球、瑞众人寿\n信美人寿、富德生命、和谐人寿、大家保险\n北京人寿、安联人寿、招商信诺、中华保险\n国联人寿、东方嘉富、百年人寿、幸福人寿、\n中汇人寿、瑞泰人寿、陆家嘴国泰、复星保德信", "insurers": [{"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "长生人寿", "note": "", "support": "1.0+2.0", "raw": "长生人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "华泰人寿", "note": "", "support": "1.0+2.0", "raw": "华泰人寿"}, {"name": "国富人寿", "note": "", "support": "1.0+2.0", "raw": "国富人寿"}, {"name": "中英人寿", "note": "", "support": "1.0+2.0", "raw": "中英人寿"}, {"name": "中国人保", "note": "", "support": "1.0+2.0", "raw": "中国人保"}, {"name": "同方全球", "note": "", "support": "1.0+2.0", "raw": "同方全球"}, {"name": "瑞众人寿", "note": "", "support": "1.0+2.0", "raw": "瑞众人寿"}, {"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "富德生命", "note": "", "support": "1.0+2.0", "raw": "富德生命"}, {"name": "和谐人寿", "note": "", "support": "1.0+2.0", "raw": "和谐人寿"}, {"name": "大家保险", "note": "", "support": "1.0+2.0", "raw": "大家保险"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "安联人寿", "note": "", "support": "1.0+2.0", "raw": "安联人寿"}, {"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "中华保险", "note": "", "support": "1.0+2.0", "raw": "中华保险"}, {"name": "国联人寿", "note": "", "support": "1.0+2.0", "raw": "国联人寿"}, {"name": "东方嘉富", "note": "", "support": "1.0+2.0", "raw": "东方嘉富"}, {"name": "百年人寿", "note": "", "support": "1.0+2.0", "raw": "百年人寿"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}, {"name": "中汇人寿", "note": "", "support": "1.0+2.0", "raw": "中汇人寿"}, {"name": "瑞泰人寿", "note": "", "support": "1.0+2.0", "raw": "瑞泰人寿"}, {"name": "陆家嘴国泰", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}]}, {"id": "p-12", "name": "长安信托", "note": "黑色1.0、2.0均支持", "raw": "泰康人寿、太平人寿、大家人寿、大都会人寿、汇丰人寿、东吴人寿、中意人寿\n信美人寿、横琴人寿、复星保德信人寿、国联人寿\n", "insurers": [{"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "太平人寿", "note": "", "support": "1.0+2.0", "raw": "太平人寿"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "大都会人寿", "note": "", "support": "1.0+2.0", "raw": "大都会人寿"}, {"name": "汇丰人寿", "note": "", "support": "1.0+2.0", "raw": "汇丰人寿"}, {"name": "东吴人寿", "note": "", "support": "1.0+2.0", "raw": "东吴人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "横琴人寿", "note": "", "support": "1.0+2.0", "raw": "横琴人寿"}, {"name": "复星保德信人寿", "note": "", "support": "1.0+2.0", "raw": "复星保德信人寿"}, {"name": "国联人寿", "note": "", "support": "1.0+2.0", "raw": "国联人寿"}]}, {"id": "p-13", "name": "中粮信托", "note": "黑色1.0、2.0均支持", "raw": "平安人寿、泰康人寿、太平人寿、国华人寿、大家养老、招商信诺、中宏人寿、中美大都会、安联人寿、陆家嘴国泰人寿、中韩人寿（东方嘉富人寿）、国民养老、信美人寿、海港人寿、瑞众人寿、财信吉祥人寿、国联人寿、新华人寿、中荷人寿、中国人民人寿、阳光人寿、中华人寿、大家人寿、中邮人寿、中意人寿\n中英人寿、百年人寿、光大永明、复星保德信、北京人寿、弘康人寿、上海人寿、中信保诚人寿、恒安标准人寿、信泰人寿、海保人寿、幸福人寿、中汇人寿、长城人寿", "insurers": [{"name": "平安人寿", "note": "", "support": "1.0+2.0", "raw": "平安人寿"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "太平人寿", "note": "", "support": "1.0+2.0", "raw": "太平人寿"}, {"name": "国华人寿", "note": "", "support": "1.0+2.0", "raw": "国华人寿"}, {"name": "大家养老", "note": "", "support": "1.0+2.0", "raw": "大家养老"}, {"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "中宏人寿", "note": "", "support": "1.0+2.0", "raw": "中宏人寿"}, {"name": "中美大都会", "note": "", "support": "1.0+2.0", "raw": "中美大都会"}, {"name": "安联人寿", "note": "", "support": "1.0+2.0", "raw": "安联人寿"}, {"name": "陆家嘴国泰人寿", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰人寿"}, {"name": "中韩人寿", "note": "（东方嘉富人寿）", "support": "1.0+2.0", "raw": "中韩人寿（东方嘉富人寿）"}, {"name": "国民养老", "note": "", "support": "1.0+2.0", "raw": "国民养老"}, {"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "海港人寿", "note": "", "support": "1.0+2.0", "raw": "海港人寿"}, {"name": "瑞众人寿", "note": "", "support": "1.0+2.0", "raw": "瑞众人寿"}, {"name": "财信吉祥人寿", "note": "", "support": "1.0+2.0", "raw": "财信吉祥人寿"}, {"name": "国联人寿", "note": "", "support": "1.0+2.0", "raw": "国联人寿"}, {"name": "新华人寿", "note": "", "support": "1.0+2.0", "raw": "新华人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "中国人民人寿", "note": "", "support": "1.0+2.0", "raw": "中国人民人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "中华人寿", "note": "", "support": "1.0+2.0", "raw": "中华人寿"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "中邮人寿", "note": "", "support": "1.0+2.0", "raw": "中邮人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "中英人寿", "note": "", "support": "1.0+2.0", "raw": "中英人寿"}, {"name": "百年人寿", "note": "", "support": "1.0+2.0", "raw": "百年人寿"}, {"name": "光大永明", "note": "", "support": "1.0+2.0", "raw": "光大永明"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "弘康人寿", "note": "", "support": "1.0+2.0", "raw": "弘康人寿"}, {"name": "上海人寿", "note": "", "support": "1.0+2.0", "raw": "上海人寿"}, {"name": "中信保诚人寿", "note": "", "support": "1.0+2.0", "raw": "中信保诚人寿"}, {"name": "恒安标准人寿", "note": "", "support": "1.0+2.0", "raw": "恒安标准人寿"}, {"name": "信泰人寿", "note": "", "support": "1.0+2.0", "raw": "信泰人寿"}, {"name": "海保人寿", "note": "", "support": "1.0+2.0", "raw": "海保人寿"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}, {"name": "中汇人寿", "note": "", "support": "1.0+2.0", "raw": "中汇人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}]}, {"id": "p-14", "name": "江苏信托", "note": "黑色1.0、2.0均支持", "raw": "招商信诺、中意人寿、泰康人寿、平安人寿、北京人寿、\n弘康人寿、大家人寿、大都会保险、大家养老、国华人寿、\n国联人寿、华泰人寿、君康人寿、利安人寿、农银人寿、太平洋人寿、同方人寿、新华人寿、信美相互保险、幸福人寿、阳光人寿、友邦人寿、招商仁和、中国人民人寿、中韩人寿、中荷人寿、中宏人寿、中邮人寿", "insurers": [{"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "平安人寿", "note": "", "support": "1.0+2.0", "raw": "平安人寿"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "弘康人寿", "note": "", "support": "1.0+2.0", "raw": "弘康人寿"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "大都会保险", "note": "", "support": "1.0+2.0", "raw": "大都会保险"}, {"name": "大家养老", "note": "", "support": "1.0+2.0", "raw": "大家养老"}, {"name": "国华人寿", "note": "", "support": "1.0+2.0", "raw": "国华人寿"}, {"name": "国联人寿", "note": "", "support": "1.0+2.0", "raw": "国联人寿"}, {"name": "华泰人寿", "note": "", "support": "1.0+2.0", "raw": "华泰人寿"}, {"name": "君康人寿", "note": "", "support": "1.0+2.0", "raw": "君康人寿"}, {"name": "利安人寿", "note": "", "support": "1.0+2.0", "raw": "利安人寿"}, {"name": "农银人寿", "note": "", "support": "1.0+2.0", "raw": "农银人寿"}, {"name": "太平洋人寿", "note": "", "support": "1.0+2.0", "raw": "太平洋人寿"}, {"name": "同方人寿", "note": "", "support": "1.0+2.0", "raw": "同方人寿"}, {"name": "新华人寿", "note": "", "support": "1.0+2.0", "raw": "新华人寿"}, {"name": "信美相互保险", "note": "", "support": "1.0+2.0", "raw": "信美相互保险"}, {"name": "幸福人寿", "note": "", "support": "1.0+2.0", "raw": "幸福人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "友邦人寿", "note": "", "support": "1.0+2.0", "raw": "友邦人寿"}, {"name": "招商仁和", "note": "", "support": "1.0+2.0", "raw": "招商仁和"}, {"name": "中国人民人寿", "note": "", "support": "1.0+2.0", "raw": "中国人民人寿"}, {"name": "中韩人寿", "note": "", "support": "1.0+2.0", "raw": "中韩人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "中宏人寿", "note": "", "support": "1.0+2.0", "raw": "中宏人寿"}, {"name": "中邮人寿", "note": "", "support": "1.0+2.0", "raw": "中邮人寿"}]}, {"id": "p-15", "name": "华能贵诚信托", "note": "黑色1.0、2.0均支持", "raw": "北京人寿、中美联泰大都会人寿、大家人寿、工银安盛、光大永明人寿、瑞众人寿、泰康人寿、新华保险、友邦保险、中德安联人寿、中荷人寿、中信保诚人寿、中意人寿、同方人寿、太平人寿、招商信诺人寿、财信吉祥人寿、华泰人寿、阳光人寿、国华人寿、中国人民人寿保险、英大泰和人寿、中宏人寿、君康人寿、信美人寿、国民养老保险、中汇人寿、利安人寿、中邮人寿（仅限银保）、陆家嘴国泰人寿、瑞泰人寿", "insurers": [{"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}, {"name": "中美联泰大都会人寿", "note": "", "support": "1.0+2.0", "raw": "中美联泰大都会人寿"}, {"name": "大家人寿", "note": "", "support": "1.0+2.0", "raw": "大家人寿"}, {"name": "工银安盛", "note": "", "support": "1.0+2.0", "raw": "工银安盛"}, {"name": "光大永明人寿", "note": "", "support": "1.0+2.0", "raw": "光大永明人寿"}, {"name": "瑞众人寿", "note": "", "support": "1.0+2.0", "raw": "瑞众人寿"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "新华保险", "note": "", "support": "1.0+2.0", "raw": "新华保险"}, {"name": "友邦保险", "note": "", "support": "1.0+2.0", "raw": "友邦保险"}, {"name": "中德安联人寿", "note": "", "support": "1.0+2.0", "raw": "中德安联人寿"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "中信保诚人寿", "note": "", "support": "1.0+2.0", "raw": "中信保诚人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "同方人寿", "note": "", "support": "1.0+2.0", "raw": "同方人寿"}, {"name": "太平人寿", "note": "", "support": "1.0+2.0", "raw": "太平人寿"}, {"name": "招商信诺人寿", "note": "", "support": "1.0+2.0", "raw": "招商信诺人寿"}, {"name": "财信吉祥人寿", "note": "", "support": "1.0+2.0", "raw": "财信吉祥人寿"}, {"name": "华泰人寿", "note": "", "support": "1.0+2.0", "raw": "华泰人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "国华人寿", "note": "", "support": "1.0+2.0", "raw": "国华人寿"}, {"name": "中国人民人寿保险", "note": "", "support": "1.0+2.0", "raw": "中国人民人寿保险"}, {"name": "英大泰和人寿", "note": "", "support": "1.0+2.0", "raw": "英大泰和人寿"}, {"name": "中宏人寿", "note": "", "support": "1.0+2.0", "raw": "中宏人寿"}, {"name": "君康人寿", "note": "", "support": "1.0+2.0", "raw": "君康人寿"}, {"name": "信美人寿", "note": "", "support": "1.0+2.0", "raw": "信美人寿"}, {"name": "国民养老保险", "note": "", "support": "1.0+2.0", "raw": "国民养老保险"}, {"name": "中汇人寿", "note": "", "support": "1.0+2.0", "raw": "中汇人寿"}, {"name": "利安人寿", "note": "", "support": "1.0+2.0", "raw": "利安人寿"}, {"name": "中邮人寿", "note": "（仅限银保）", "support": "1.0+2.0", "raw": "中邮人寿（仅限银保）"}, {"name": "陆家嘴国泰人寿", "note": "", "support": "1.0+2.0", "raw": "陆家嘴国泰人寿"}, {"name": "瑞泰人寿", "note": "", "support": "1.0+2.0", "raw": "瑞泰人寿"}]}, {"id": "p-16", "name": "财信信托", "note": "黑色1.0、2.0均支持", "raw": "财信人寿、泰康人寿、阳光人寿、同方人寿、信美相互、中华联合人寿、中意人寿、招商信诺、北京人寿", "insurers": [{"name": "财信人寿", "note": "", "support": "1.0+2.0", "raw": "财信人寿"}, {"name": "泰康人寿", "note": "", "support": "1.0+2.0", "raw": "泰康人寿"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "同方人寿", "note": "", "support": "1.0+2.0", "raw": "同方人寿"}, {"name": "信美相互", "note": "", "support": "1.0+2.0", "raw": "信美相互"}, {"name": "中华联合人寿", "note": "", "support": "1.0+2.0", "raw": "中华联合人寿"}, {"name": "中意人寿", "note": "", "support": "1.0+2.0", "raw": "中意人寿"}, {"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "北京人寿", "note": "", "support": "1.0+2.0", "raw": "北京人寿"}]}, {"id": "p-17", "name": "中原信托", "note": "黑色1.0、2.0均支持", "raw": "英大保险、招商局仁和、弘康保险、大家保险、泰康保险、瑞众保险、复星保德信、\n华泰保险、中荷人寿、东吴人寿、陆家嘴人寿、招商信诺、幸福保险、中国人民保险、\n中意保险、阳光人寿、长城人寿", "insurers": [{"name": "英大保险", "note": "", "support": "1.0+2.0", "raw": "英大保险"}, {"name": "招商局仁和", "note": "", "support": "1.0+2.0", "raw": "招商局仁和"}, {"name": "弘康保险", "note": "", "support": "1.0+2.0", "raw": "弘康保险"}, {"name": "大家保险", "note": "", "support": "1.0+2.0", "raw": "大家保险"}, {"name": "泰康保险", "note": "", "support": "1.0+2.0", "raw": "泰康保险"}, {"name": "瑞众保险", "note": "", "support": "1.0+2.0", "raw": "瑞众保险"}, {"name": "复星保德信", "note": "", "support": "1.0+2.0", "raw": "复星保德信"}, {"name": "华泰保险", "note": "", "support": "1.0+2.0", "raw": "华泰保险"}, {"name": "中荷人寿", "note": "", "support": "1.0+2.0", "raw": "中荷人寿"}, {"name": "东吴人寿", "note": "", "support": "1.0+2.0", "raw": "东吴人寿"}, {"name": "陆家嘴人寿", "note": "", "support": "1.0+2.0", "raw": "陆家嘴人寿"}, {"name": "招商信诺", "note": "", "support": "1.0+2.0", "raw": "招商信诺"}, {"name": "幸福保险", "note": "", "support": "1.0+2.0", "raw": "幸福保险"}, {"name": "中国人民保险", "note": "", "support": "1.0+2.0", "raw": "中国人民保险"}, {"name": "中意保险", "note": "", "support": "1.0+2.0", "raw": "中意保险"}, {"name": "阳光人寿", "note": "", "support": "1.0+2.0", "raw": "阳光人寿"}, {"name": "长城人寿", "note": "", "support": "1.0+2.0", "raw": "长城人寿"}]}], "special": [{"id": "sp-2", "name": "大业信托", "threshold": "300万总保费/总保额起", "setupFee": "5000元", "mgmtFee": "0.2%/年\n银行保管费：0.01%/年", "settlor": "特需父母/监护人", "instructor": "委托人、监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "无限制", "remainder": "委托人意愿/捐赠", "promo": "1000万以上免设立费"}, {"id": "sp-4", "name": "昆仑信托", "threshold": "300万总保费起（设立需要一事一议，先沟通客户情况信托需判定是否承做）", "setupFee": "10000元", "mgmtFee": "信托规模>=1000万元 现金部分0.2%/年\n 信托规模<1000万元 现金部分0.3%/年", "settlor": "特需父母/监护人", "instructor": "委托人、监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "无限制", "remainder": "委托人意愿/捐赠", "promo": "无"}, {"id": "sp-6", "name": "平安信托", "threshold": "200万总保费起（保单1.0）/保费+现金1000万起（保单2.0）", "setupFee": "6666元", "mgmtFee": "0.6%/年", "settlor": "特需父母/监护人", "instructor": "委托人、监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "8人", "remainder": "委托人意愿/捐赠", "promo": "无"}, {"id": "sp-8", "name": "中诚信托（北京）", "threshold": "终身寿险总保额+年金险总保费≥300万\n（增额寿险男性80周岁、女性85周岁对应保额）", "setupFee": "0", "mgmtFee": "0.3%/年", "settlor": "特需父母/监护人", "instructor": "委托人、监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "5人（金额大可商议）", "remainder": "可选择是否捐赠", "promo": "无"}, {"id": "sp-10", "name": "国投泰康信托", "threshold": "30万元现金起可搭配+保单（1.0）\n/保单（2.0）+待缴保费", "setupFee": "15000元", "mgmtFee": "0.2%\n 银行保管费：0.01%/年", "settlor": "特需父母/监护人", "instructor": "委托人、监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "无限制", "remainder": "委托人意愿/捐赠", "promo": "无"}, {"id": "sp-12", "name": "华润信托", "threshold": "总保费/总保额>=300万", "setupFee": "15000起", "mgmtFee": "0.3%/年", "settlor": "特需父母/监护人", "instructor": "委托人、监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "5人", "remainder": "委托人意愿/捐赠", "promo": "特殊家庭视情况减免设立费"}, {"id": "sp-14", "name": "北京信托", "threshold": "50万总保费+30万现金", "setupFee": "15000元", "mgmtFee": "0.3%/年", "settlor": "限制民事行为能力人\n/特需父母/监护人", "instructor": "委托人、\n监察人", "payment": "临时分配、\n固定分配", "beneficiaryCount": "无限制", "remainder": "委托人意愿/捐赠", "promo": "无"}, {"id": "sp-16", "name": "华能贵诚信托", "threshold": "保单50万元规模起，可以装入保单、现金等资产", "setupFee": "15000元", "mgmtFee": "0.2-0.3%", "settlor": "中国税务居民", "instructor": "按委托人意愿设立", "payment": "固定、临时、特殊", "beneficiaryCount": "无限制", "remainder": "委托人意愿/捐赠", "promo": "免设立费"}, {"id": "sp-19", "name": "中诚信托（浙江）", "threshold": "50万总保费起", "setupFee": "10000元", "mgmtFee": "0.3%/年", "settlor": "特需父母/监护人", "instructor": "委托人、\n监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "5人（金额大可商议）", "remainder": "可选择是否捐赠", "promo": "免设立费"}, {"id": "sp-21", "name": "西藏信托", "threshold": "30万总保费起", "setupFee": "10000元", "mgmtFee": "0.2%/年", "settlor": "特需父母/监护人", "instructor": "委托人、\n监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "无限制", "remainder": "", "promo": "免设立费"}, {"id": "sp-23", "name": "中原信托", "threshold": "30万总保费起（特需要一事一议事先确认）", "setupFee": "15000元", "mgmtFee": "0.3%/年", "settlor": "特需父母/监护人", "instructor": "委托人、\n监察人", "payment": "临时分配、固定分配", "beneficiaryCount": "无限制", "remainder": "", "promo": "无"}], "pension": [{"id": "pe-2", "name": "昆仑信托", "threshold": "保单规模不限+现金>1万元", "fees": "1万设立费 0.3%管理费", "elements": "逐步对接养老机构", "promo": "无"}, {"id": "pe-3", "name": "西藏信托", "threshold": "30万保费或保额起", "fees": "1万设立费 0.2%管理费", "elements": "", "promo": "免设立费"}, {"id": "pe-4", "name": "北京信托", "threshold": "50万总保费/保额起+50万现金起", "fees": "1.5万设立费 0.3%管理费", "elements": "可帮助对接养老机构、监护机构", "promo": "无"}]};
+(function(){
+  const $ = (s, el=document) => el.querySelector(s);
+  const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+  const state = {
+    tab: 'insurance', keyword: '', mode: 'all', thrMax: '',
+    companies: new Set(), moreOpen: false,
+    region: '', mgmt: '', other: '', append: '', bene: '', superv: '',
+    loanCat: '', loanKw: '', reduceCat: '', reduceKw: '',
+    survCat: '', survKw: '', brand: '', note: '', promo: '', promoKw: '', high: '',
+    setupFee: '',
+    sp: { companies: new Set(), thr:'', fee:'', mgmt:'', settlor:'', inst:'', pay:'', bene:'', rem:'', promo:'' },
+    pe: { companies: new Set(), thr:'', fee:'', el:'', promo:'' },
+    pt: { companies: new Set(), insurer:'', support:'' },
+  };
+  function esc(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function displayText(v){ if(v==null || String(v).trim()==='') return '未填写'; return String(v); }
+  function contains(hay, needle){ if(!needle) return true; return String(hay||'').toLowerCase().includes(String(needle).toLowerCase()); }
+  function modeKeyLabel(k){ return ({m10:'1.0', m15:'1.5', m20:'2.0', family:'家族信托'})[k] || k; }
+  function thresholdField(item, mode){
+    if(mode==='m10') return item.threshold10;
+    if(mode==='m15') return item.threshold15Display || item.threshold15;
+    if(mode==='m20') return item.threshold20Display || item.threshold20;
+    if(mode==='family') return item.thresholdFamily;
+    return '';
+  }
+  function parsedOf(item, mode){ return item.parsed[mode]; }
+  function modeAvailable(item, mode){ const p = parsedOf(item, mode); return p && p.status === 'available'; }
+  function modeMatchesThr(item, mode, thrMax){
+    if(!thrMax) return modeAvailable(item, mode);
+    const p = parsedOf(item, mode);
+    if(!p || p.status !== 'available' || p.minWan==null) return false;
+    const max = Number(thrMax);
+    if(p.minWan <= max) return true;
+    if(p.altMinWan != null && p.altMinWan <= max) return true;
+    return false;
+  }
+  function catMatch(cat, wanted){
+    if(!wanted) return true;
+    if(wanted==='支持') return cat==='支持' || cat==='可设立' || cat==='有条件';
+    if(wanted==='不支持') return cat==='不支持' || cat==='不接受';
+    if(wanted==='不建议') return cat==='不建议';
+    if(wanted==='不接受') return cat==='不接受' || cat==='不支持';
+    if(wanted==='部分支持') return cat==='部分支持' || cat==='有条件' || cat==='限制/有条件';
+    return cat === wanted;
+  }
+  function buildCompanySeg(el, names, set){
+    el.innerHTML = names.map(function(n){
+      return '<button type="button" class="seg-btn'+(set.has(n)?' active':'')+'" data-name="'+esc(n)+'">'+esc(n)+'</button>';
+    }).join('');
+  }
+  function initCompanyFilters(){
+    buildCompanySeg($('#companySeg'), DATA.insurance.map(function(x){return x.name;}), state.companies);
+    buildCompanySeg($('#spCompanySeg'), DATA.special.map(function(x){return x.name;}), state.sp.companies);
+    buildCompanySeg($('#peCompanySeg'), DATA.pension.map(function(x){return x.name;}), state.pe.companies);
+    buildCompanySeg($('#ptCompanySeg'), DATA.partners.map(function(x){return x.name;}), state.pt.companies);
+  }
+  function bindSeg(container, attr, onPick){
+    container.addEventListener('click', function(e){
+      const btn = e.target.closest('.seg-btn');
+      if(!btn || !container.contains(btn)) return;
+      Array.from(container.querySelectorAll('.seg-btn')).forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      onPick(btn.getAttribute(attr));
+      render();
+    });
+  }
+  function bindMultiCompany(container, set){
+    container.addEventListener('click', function(e){
+      const btn = e.target.closest('.seg-btn');
+      if(!btn || !container.contains(btn)) return;
+      const name = btn.getAttribute('data-name');
+      if(set.has(name)) set.delete(name); else set.add(name);
+      btn.classList.toggle('active');
+      render();
+    });
+  }
+  function secondaryCount(){
+    var n = 0;
+    ['region','setupFee','mgmt','other','append','bene','superv','brand','note','high'].forEach(function(k){ if(state[k]) n++; });
+    if(state.loanCat || state.loanKw) n++;
+    if(state.reduceCat || state.reduceKw) n++;
+    if(state.survCat || state.survKw) n++;
+    if(state.promo || state.promoKw) n++;
+    return n;
+  }
+
+  function filterInsurance(){
+    const kw = state.keyword.trim();
+    return DATA.insurance.filter(function(item){
+      if(state.companies.size && !state.companies.has(item.name)) return false;
+      if(kw){
+        const blob = [item.name, item.region, item.focusRegion, item.threshold10, item.threshold15, item.threshold20, item.thresholdFamily, item.setupFee, item.mgmtFee, item.otherFee, item.append, item.beneficiary, item.supervisor, item.loan, item.reduce, item.highlights, item.survival, item.brand, item.note, item.promo].join(String.fromCharCode(10));
+        if(!contains(blob, kw)) return false;
+      }
+      if(state.mode !== 'all'){
+        if(state.thrMax){ if(!modeMatchesThr(item, state.mode, state.thrMax)) return false; }
+        else { if(!modeAvailable(item, state.mode)) return false; }
+      } else if(state.thrMax){
+        const ok = ['m10','m15','m20','family'].some(function(m){ return modeMatchesThr(item, m, state.thrMax); });
+        if(!ok) return false;
+      }
+      if(state.region && !(contains(item.region, state.region) || contains(item.focusRegion, state.region))) return false;
+      if(state.setupFee === 'free'){ if(!(item.cats.setupFeeFree || item.hasPromoColor)) return false; }
+      else if(state.setupFee === 'has'){ if(!contains(item.setupFee, '免设立费') && !contains(item.promo, '免设立费')) return false; }
+      if(!contains(item.mgmtFee, state.mgmt)) return false;
+      if(!contains(item.otherFee, state.other)) return false;
+      if(!contains(item.append, state.append)) return false;
+      if(!contains(item.beneficiary, state.bene)) return false;
+      if(!contains(item.supervisor, state.superv)) return false;
+      if(state.loanCat && !catMatch(item.cats.loan, state.loanCat)) return false;
+      if(!contains(item.loan, state.loanKw)) return false;
+      if(state.reduceCat && !catMatch(item.cats.reduce, state.reduceCat)) return false;
+      if(!contains(item.reduce, state.reduceKw)) return false;
+      if(state.survCat && !catMatch(item.cats.survival, state.survCat)) return false;
+      if(!contains(item.survival, state.survKw)) return false;
+      if(state.brand === '可用长承福' && item.cats.brand !== '可用长承福') return false;
+      if(state.brand === '不支持' && item.cats.brand !== '不支持') return false;
+      if(!contains(item.note, state.note)) return false;
+      if(state.promo === 'has' && !item.cats.hasPromo) return false;
+      if(state.promo === 'color' && !item.hasPromoColor) return false;
+      if(state.promo === 'none' && item.cats.hasPromo) return false;
+      if(!contains(item.promo, state.promoKw)) return false;
+      if(!contains(item.highlights, state.high)) return false;
+      return true;
+    });
+  }
+  function filterSpecial(){
+    const kw = state.keyword.trim();
+    return DATA.special.filter(function(item){
+      if(state.sp.companies.size && !state.sp.companies.has(item.name)) return false;
+      const blob = Object.values(item).join(String.fromCharCode(10));
+      if(kw && !contains(blob, kw)) return false;
+      if(!contains(item.threshold, state.sp.thr)) return false;
+      if(!contains(item.setupFee, state.sp.fee)) return false;
+      if(!contains(item.mgmtFee, state.sp.mgmt)) return false;
+      if(!contains(item.settlor, state.sp.settlor)) return false;
+      if(!contains(item.instructor, state.sp.inst)) return false;
+      if(!contains(item.payment, state.sp.pay)) return false;
+      if(!contains(item.beneficiaryCount, state.sp.bene)) return false;
+      if(!contains(item.remainder, state.sp.rem)) return false;
+      if(!contains(item.promo, state.sp.promo)) return false;
+      return true;
+    });
+  }
+  function filterPension(){
+    const kw = state.keyword.trim();
+    return DATA.pension.filter(function(item){
+      if(state.pe.companies.size && !state.pe.companies.has(item.name)) return false;
+      const blob = Object.values(item).join(String.fromCharCode(10));
+      if(kw && !contains(blob, kw)) return false;
+      if(!contains(item.threshold, state.pe.thr)) return false;
+      if(!contains(item.fees, state.pe.fee)) return false;
+      if(!contains(item.elements, state.pe.el)) return false;
+      if(!contains(item.promo, state.pe.promo)) return false;
+      return true;
+    });
+  }
+  function filterPartners(){
+    const kw = state.keyword.trim();
+    const q = (state.pt.insurer || kw || '').trim();
+    const rows = [];
+    DATA.partners.forEach(function(p){
+      if(state.pt.companies.size && !state.pt.companies.has(p.name)) return;
+      var insurers = p.insurers.slice();
+      if(q){ insurers = insurers.filter(function(i){ return contains(i.name, q) || contains(i.raw, q) || contains(i.note, q); }); }
+      if(state.pt.support){ insurers = insurers.filter(function(i){ return i.support === state.pt.support; }); }
+      if(q || state.pt.support){
+        if(!insurers.length) return;
+        rows.push({ partner: p, insurers: insurers });
+      } else {
+        if(kw && !contains(p.name, kw) && !contains(p.raw, kw)) return;
+        rows.push({ partner: p, insurers: p.insurers });
+      }
+    });
+    return rows;
+  }
+  function activeChips(){
+    const chips = [];
+    if(state.tab==='insurance'){
+      if(state.mode!=='all') chips.push(['mode', '模式 '+modeKeyLabel(state.mode)]);
+      if(state.thrMax) chips.push(['thr', '起点≤'+state.thrMax+'万']);
+      state.companies.forEach(function(n){ chips.push(['co:'+n, n]); });
+      if(state.region) chips.push(['region', '区域:'+state.region]);
+      if(state.setupFee) chips.push(['setupFee', '设立费筛选']);
+      if(state.mgmt) chips.push(['mgmt', '管理费:'+state.mgmt]);
+      if(state.other) chips.push(['other', '其他费用:'+state.other]);
+      if(state.append) chips.push(['append', '追加:'+state.append]);
+      if(state.bene) chips.push(['bene', '受益人:'+state.bene]);
+      if(state.superv) chips.push(['superv', '监察人:'+state.superv]);
+      if(state.loanCat) chips.push(['loanCat', '贷款:'+state.loanCat]);
+      if(state.loanKw) chips.push(['loanKw', '贷款含:'+state.loanKw]);
+      if(state.reduceCat) chips.push(['reduceCat', '减保:'+state.reduceCat]);
+      if(state.reduceKw) chips.push(['reduceKw', '减保含:'+state.reduceKw]);
+      if(state.survCat) chips.push(['survCat', '生存金:'+state.survCat]);
+      if(state.survKw) chips.push(['survKw', '生存金含:'+state.survKw]);
+      if(state.brand) chips.push(['brand', state.brand]);
+      if(state.note) chips.push(['note', '备注:'+state.note]);
+      if(state.promo) chips.push(['promo', '优惠筛选']);
+      if(state.promoKw) chips.push(['promoKw', '优惠:'+state.promoKw]);
+      if(state.high) chips.push(['high', '亮点:'+state.high]);
+    }
+    if(state.keyword) chips.push(['keyword', '关键词:'+state.keyword]);
+    if(state.tab==='partners' && state.pt.insurer) chips.push(['insurerQ', '保司:'+state.pt.insurer]);
+    if(state.tab==='partners' && state.pt.support) chips.push(['insSupport', state.pt.support]);
+    return chips;
+  }
+  function renderChips(){
+    $('#activeBar').innerHTML = activeChips().map(function(c){
+      return '<span class="active-chip" data-id="'+esc(c[0])+'">'+esc(c[1])+'<button type="button" aria-label="移除">×</button></span>';
+    }).join('');
+  }
+  function thrPreview(item){
+    const modes = state.mode==='all' ? ['m10','m15','m20','family'] : [state.mode];
+    return modes.map(function(m){
+      const p = parsedOf(item, m);
+      const raw = thresholdField(item, m);
+      const show = displayText(raw);
+      var extra = '';
+      if(p){
+        if(p.status==='not_offered') extra = '（未开设/不适用）';
+        if(p.status==='not_accepted') extra = '（不接受）';
+        if(p.status==='available' && p.minWan!=null) extra = ' · 解析起点约'+p.minWan+'万';
+      }
+      const flags = ((p && p.flags) || []).map(function(f){ return '<span class="flag warn">'+esc(f)+'</span>'; }).join('');
+      return '<div class="th-line"><b>'+modeKeyLabel(m)+'</b>'+esc(show)+esc(extra)+(flags?'<div class="flags">'+flags+'</div>':'')+'</div>';
+    }).join('');
+  }
+  function renderInsuranceList(list){
+    if(!list.length) return '<div class="empty">没有符合条件的信托公司<br/>试试减少筛选条件</div>';
+    return list.map(function(item){
+      var focus = item.focusRegion ? (' · 重点：'+esc(String(item.focusRegion).split('\n')[0].slice(0,36))) : '';
+      return '<button type="button" class="result-card" data-open="ins" data-id="'+esc(item.id)+'">'
+        +'<div class="rc-top"><div class="rc-name">'+esc(item.name)+'</div>'
+        +(item.hasPromoColor || item.cats.setupFeeFree ? '<div class="promo-tag">优惠/免设</div>' : '')
+        +'</div>'
+        +'<div class="rc-meta">'+esc(item.region||'')+focus+'</div>'
+        +'<div class="rc-th">'+thrPreview(item)+'</div>'
+        +'<div class="hint">门槛以原文为准 · 点击查看全部字段</div>'
+        +'</button>';
+    }).join('');
+  }
+  function renderSpecialList(list){
+    if(!list.length) return '<div class="empty">没有符合条件的结果</div>';
+    return list.map(function(item){
+      return '<button type="button" class="result-card" data-open="sp" data-id="'+esc(item.id)+'">'
+        +'<div class="rc-name">'+esc(item.name)+'</div>'
+        +'<div class="th-line" style="margin-top:8px"><b>门槛</b>'+esc(displayText(item.threshold))+'</div>'
+        +'<div class="rc-meta">设立费：'+esc(displayText(item.setupFee))+' · 管理费：'+esc(displayText(item.mgmtFee))+'</div>'
+        +'<div class="rc-meta">优惠：'+esc(displayText(item.promo))+'</div></button>';
+    }).join('');
+  }
+  function renderPensionList(list){
+    if(!list.length) return '<div class="empty">没有符合条件的结果</div>';
+    return list.map(function(item){
+      return '<button type="button" class="result-card" data-open="pe" data-id="'+esc(item.id)+'">'
+        +'<div class="rc-name">'+esc(item.name)+'</div>'
+        +'<div class="th-line" style="margin-top:8px"><b>门槛</b>'+esc(displayText(item.threshold))+'</div>'
+        +'<div class="rc-meta">'+esc(displayText(item.fees))+'</div>'
+        +'<div class="rc-meta">优惠：'+esc(displayText(item.promo))+'</div></button>';
+    }).join('');
+  }
+  function renderPartnerList(rows){
+    if(!rows.length) return '<div class="empty">没有符合条件的对接结果</div>';
+    return rows.map(function(row){
+      const pills = row.insurers.map(function(i){
+        return '<span class="ins-pill '+(i.support==='仅1.0'?'only10':'both')+'">'+esc(i.name)+(i.note?esc(i.note):'')+'</span>';
+      }).join('');
+      return '<button type="button" class="result-card" data-open="pt" data-id="'+esc(row.partner.id)+'">'
+        +'<div class="rc-top"><div class="rc-name">'+esc(row.partner.name)+'</div><div class="promo-tag">'+row.insurers.length+' 家保司</div></div>'
+        +'<div class="insurer-list" style="margin-top:8px">'+pills+'</div>'
+        +'<div class="hint">'+esc(row.partner.note||'')+'</div></button>';
+    }).join('');
+  }
+  function kv(title, rows){
+    return '<div class="kv"><h3>'+esc(title)+'</h3>'+rows.map(function(r){
+      return '<div class="kv-row"><div class="kv-k">'+esc(r[0])+'</div><div class="kv-v">'+esc(displayText(r[1]))+'</div></div>';
+    }).join('')+'</div>';
+  }
+  function findPartnersForCompany(name){
+    const aliases = {'中诚信托（浙江团队）':'中诚信托','中诚信托（北京团队）':'中诚信托','中诚信托（浙江）':'中诚信托','中诚信托（北京）':'中诚信托'};
+    const key = aliases[name] || name;
+    return DATA.partners.find(function(p){ return p.name === key; });
+  }
+  function openDetailIns(item){
+    const partner = findPartnersForCompany(item.name);
+    var partnerHtml = '';
+    if(partner){
+      const pills = partner.insurers.map(function(i){
+        return '<span class="ins-pill '+(i.support==='仅1.0'?'only10':'both')+'">'+esc(i.name)+(i.note?esc(i.note):'')+'</span>';
+      }).join('');
+      partnerHtml = '<div class="kv"><h3>对接保司</h3><div class="kv-row"><div class="legend">'+esc(partner.note||'')+'</div><div class="insurer-list">'+pills+'</div></div></div>';
+    }
+    function nvl(v){ return (v==null?'—':v); }
+    $('#detailTitle').textContent = item.name;
+    $('#detailBody').innerHTML = [
+      kv('基本信息', [['信托公司', item.name],['区域', item.region],['重点区域', item.focusRegion],['表内优惠标色（免设立费相关）', item.hasPromoColor ? '是' : '否']]),
+      kv('设立门槛（原文）', [['1.0模式', item.threshold10],['1.5模式', item.threshold15+(item.threshold15==='同左'?'（同1.0）':'')],['2.0模式', item.threshold20+(item.threshold20==='同左'?'（同1.0）':'')],['家族信托', item.thresholdFamily]]),
+      kv('相关费用', [['设立费', item.setupFee],['管理费', item.mgmtFee],['其他费用', item.otherFee]]),
+      kv('追加与权益', [['追加保单/资金', item.append],['受益人/受益人国籍', item.beneficiary],['监察人/保护人', item.supervisor],['保单贷款', item.loan],['减保取现', item.reduce]]),
+      kv('其他', [['特色亮点', item.highlights],['生存金进信托', item.survival],['品牌名字', item.brand],['备注', item.note],['优惠政策（2026.10.1-2026.12.31）', item.promo]]),
+      partnerHtml,
+      '<div class="hint" style="padding:8px">解析起点仅供筛选参考：1.0='+nvl(item.parsed.m10.minWan)+'万；1.5='+nvl(item.parsed.m15.minWan)+'万；2.0='+nvl(item.parsed.m20.minWan)+'万；家族='+nvl(item.parsed.family.minWan)+'万。门槛以原文为准。</div>'
+    ].join('');
+    $('#detail').classList.add('open');
+  }
+  function openDetailSp(item){
+    $('#detailTitle').textContent = item.name;
+    $('#detailBody').innerHTML = kv('特殊需要信托', [['信托公司', item.name],['设立门槛', item.threshold],['设立费', item.setupFee],['管理费', item.mgmtFee],['委托人', item.settlor],['指令权人', item.instructor],['支付功能', item.payment],['受益人数量', item.beneficiaryCount],['剩余处理', item.remainder],['优惠政策', item.promo]]);
+    $('#detail').classList.add('open');
+  }
+  function openDetailPe(item){
+    $('#detailTitle').textContent = item.name;
+    $('#detailBody').innerHTML = kv('养老服务信托', [['信托公司', item.name],['设立门槛', item.threshold],['相关费用', item.fees],['相关要素', item.elements],['优惠政策', item.promo]]);
+    $('#detail').classList.add('open');
+  }
+  function openDetailPt(p){
+    const pills = p.insurers.map(function(i){
+      return '<span class="ins-pill '+(i.support==='仅1.0'?'only10':'both')+'">'+esc(i.name)+(i.note?esc(i.note):'')+'<small style="opacity:.75"> · '+esc(i.support)+'</small></span>';
+    }).join('');
+    $('#detailTitle').textContent = p.name;
+    $('#detailBody').innerHTML = '<div class="kv"><h3>合作保司</h3><div class="kv-row"><div class="kv-k">备注</div><div class="kv-v">'+esc(displayText(p.note))+'</div></div><div class="kv-row"><div class="legend">红字样式标签表示仅支持1.0；其余为1.0与2.0均支持</div><div class="insurer-list">'+pills+'</div></div></div>';
+    $('#detail').classList.add('open');
+  }
+  function render(){
+    $('#filters-insurance').style.display = state.tab==='insurance' ? '' : 'none';
+    $('#filters-special').style.display = state.tab==='special' ? '' : 'none';
+    $('#filters-pension').style.display = state.tab==='pension' ? '' : 'none';
+    $('#filters-partners').style.display = state.tab==='partners' ? '' : 'none';
+    const moreCount = secondaryCount();
+    const mc = $('#moreCount');
+    if(moreCount>0){ mc.style.display='inline-flex'; mc.textContent=String(moreCount); }
+    else mc.style.display='none';
+    $('#moreBody').classList.toggle('open', state.moreOpen);
+    var arrowNode = $('#moreToggle').children[1];
+    if(arrowNode && arrowNode.childNodes.length>=2) arrowNode.childNodes[1].textContent = state.moreOpen ? ' ▴' : ' ▾';
+    renderChips();
+    var html = '';
+    var count = 0;
+    if(state.tab==='insurance'){ var list = filterInsurance(); count=list.length; html=renderInsuranceList(list); }
+    else if(state.tab==='special'){ var list2=filterSpecial(); count=list2.length; html=renderSpecialList(list2); }
+    else if(state.tab==='pension'){ var list3=filterPension(); count=list3.length; html=renderPensionList(list3); }
+    else { var rows=filterPartners(); count=rows.length; html=renderPartnerList(rows); }
+    $('#resultCount').textContent = String(count);
+    $('#resultList').innerHTML = html;
+  }
+  function resetAll(){
+    state.keyword=''; $('#keyword').value='';
+    state.mode='all'; state.thrMax=''; state.companies.clear();
+    state.region=state.mgmt=state.other=state.append=state.bene=state.superv='';
+    state.loanCat=state.loanKw=state.reduceCat=state.reduceKw='';
+    state.survCat=state.survKw=state.brand=state.note=state.promo=state.promoKw=state.high='';
+    state.setupFee='';
+    state.sp = { companies: new Set(), thr:'', fee:'', mgmt:'', settlor:'', inst:'', pay:'', bene:'', rem:'', promo:'' };
+    state.pe = { companies: new Set(), thr:'', fee:'', el:'', promo:'' };
+    state.pt = { companies: new Set(), insurer:'', support:'' };
+    Array.from(document.querySelectorAll('#modeSeg .seg-btn')).forEach(function(b){ b.classList.toggle('active', b.dataset.mode==='all'); });
+    Array.from(document.querySelectorAll('#thrSeg .seg-btn')).forEach(function(b){ b.classList.toggle('active', b.dataset.thr===''); });
+    ['setupFeeSeg','loanSeg','reduceSeg','survSeg','brandSeg','promoSeg','insSupportSeg'].forEach(function(id){
+      Array.from(document.querySelectorAll('#'+id+' .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); });
+    });
+    ['fRegion','fMgmt','fOther','fAppend','fBene','fSuper','fLoanKw','fReduceKw','fSurvKw','fNote','fPromoKw','fHigh','spThr','spFee','spMgmt','spSettlor','spInst','spPay','spBene','spRem','spPromo','peThr','peFee','peEl','pePromo','insurerQ'].forEach(function(id){ var el=$('#'+id); if(el) el.value=''; });
+    initCompanyFilters();
+    render();
+  }
+  $('#tabs').addEventListener('click', function(e){
+    const btn = e.target.closest('.tab');
+    if(!btn) return;
+    Array.from(document.querySelectorAll('.tab')).forEach(function(t){ t.classList.remove('active'); });
+    btn.classList.add('active');
+    state.tab = btn.dataset.tab;
+    render();
+  });
+  $('#keyword').addEventListener('input', function(e){ state.keyword = e.target.value; render(); });
+  bindSeg($('#modeSeg'), 'data-mode', function(v){ state.mode = v; });
+  bindSeg($('#thrSeg'), 'data-thr', function(v){ state.thrMax = v; });
+  bindSeg($('#setupFeeSeg'), 'data-v', function(v){ state.setupFee = v; });
+  bindSeg($('#loanSeg'), 'data-v', function(v){ state.loanCat = v; });
+  bindSeg($('#reduceSeg'), 'data-v', function(v){ state.reduceCat = v; });
+  bindSeg($('#survSeg'), 'data-v', function(v){ state.survCat = v; });
+  bindSeg($('#brandSeg'), 'data-v', function(v){ state.brand = v; });
+  bindSeg($('#promoSeg'), 'data-v', function(v){ state.promo = v; });
+  bindSeg($('#insSupportSeg'), 'data-v', function(v){ state.pt.support = v; });
+  bindMultiCompany($('#companySeg'), state.companies);
+  bindMultiCompany($('#spCompanySeg'), state.sp.companies);
+  bindMultiCompany($('#peCompanySeg'), state.pe.companies);
+  bindMultiCompany($('#ptCompanySeg'), state.pt.companies);
+  $('#moreToggle').addEventListener('click', function(){ state.moreOpen = !state.moreOpen; render(); });
+  function bindInput(id, setter){ $(id).addEventListener('input', function(e){ setter(e.target.value); render(); }); }
+  bindInput('#fRegion', function(v){ state.region=v; });
+  bindInput('#fMgmt', function(v){ state.mgmt=v; });
+  bindInput('#fOther', function(v){ state.other=v; });
+  bindInput('#fAppend', function(v){ state.append=v; });
+  bindInput('#fBene', function(v){ state.bene=v; });
+  bindInput('#fSuper', function(v){ state.superv=v; });
+  bindInput('#fLoanKw', function(v){ state.loanKw=v; });
+  bindInput('#fReduceKw', function(v){ state.reduceKw=v; });
+  bindInput('#fSurvKw', function(v){ state.survKw=v; });
+  bindInput('#fNote', function(v){ state.note=v; });
+  bindInput('#fPromoKw', function(v){ state.promoKw=v; });
+  bindInput('#fHigh', function(v){ state.high=v; });
+  bindInput('#spThr', function(v){ state.sp.thr=v; });
+  bindInput('#spFee', function(v){ state.sp.fee=v; });
+  bindInput('#spMgmt', function(v){ state.sp.mgmt=v; });
+  bindInput('#spSettlor', function(v){ state.sp.settlor=v; });
+  bindInput('#spInst', function(v){ state.sp.inst=v; });
+  bindInput('#spPay', function(v){ state.sp.pay=v; });
+  bindInput('#spBene', function(v){ state.sp.bene=v; });
+  bindInput('#spRem', function(v){ state.sp.rem=v; });
+  bindInput('#spPromo', function(v){ state.sp.promo=v; });
+  bindInput('#peThr', function(v){ state.pe.thr=v; });
+  bindInput('#peFee', function(v){ state.pe.fee=v; });
+  bindInput('#peEl', function(v){ state.pe.el=v; });
+  bindInput('#pePromo', function(v){ state.pe.promo=v; });
+  bindInput('#insurerQ', function(v){ state.pt.insurer=v; });
+  $('#resetBtn').addEventListener('click', resetAll);
+  $('#activeBar').addEventListener('click', function(e){
+    const chip = e.target.closest('.active-chip');
+    if(!chip) return;
+    const id = chip.getAttribute('data-id');
+    if(id==='keyword'){ state.keyword=''; $('#keyword').value=''; }
+    else if(id==='mode'){ state.mode='all'; Array.from(document.querySelectorAll('#modeSeg .seg-btn')).forEach(function(b){ b.classList.toggle('active', b.dataset.mode==='all'); }); }
+    else if(id==='thr'){ state.thrMax=''; Array.from(document.querySelectorAll('#thrSeg .seg-btn')).forEach(function(b){ b.classList.toggle('active', b.dataset.thr===''); }); }
+    else if(id.indexOf('co:')===0){ state.companies.delete(id.slice(3)); initCompanyFilters(); }
+    else if(id==='region'){ state.region=''; $('#fRegion').value=''; }
+    else if(id==='setupFee'){ state.setupFee=''; Array.from(document.querySelectorAll('#setupFeeSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='mgmt'){ state.mgmt=''; $('#fMgmt').value=''; }
+    else if(id==='other'){ state.other=''; $('#fOther').value=''; }
+    else if(id==='append'){ state.append=''; $('#fAppend').value=''; }
+    else if(id==='bene'){ state.bene=''; $('#fBene').value=''; }
+    else if(id==='superv'){ state.superv=''; $('#fSuper').value=''; }
+    else if(id==='loanCat'){ state.loanCat=''; Array.from(document.querySelectorAll('#loanSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='loanKw'){ state.loanKw=''; $('#fLoanKw').value=''; }
+    else if(id==='reduceCat'){ state.reduceCat=''; Array.from(document.querySelectorAll('#reduceSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='reduceKw'){ state.reduceKw=''; $('#fReduceKw').value=''; }
+    else if(id==='survCat'){ state.survCat=''; Array.from(document.querySelectorAll('#survSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='survKw'){ state.survKw=''; $('#fSurvKw').value=''; }
+    else if(id==='brand'){ state.brand=''; Array.from(document.querySelectorAll('#brandSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='note'){ state.note=''; $('#fNote').value=''; }
+    else if(id==='promo'){ state.promo=''; Array.from(document.querySelectorAll('#promoSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='promoKw'){ state.promoKw=''; $('#fPromoKw').value=''; }
+    else if(id==='high'){ state.high=''; $('#fHigh').value=''; }
+    else if(id==='insurerQ'){ state.pt.insurer=''; $('#insurerQ').value=''; }
+    else if(id==='insSupport'){ state.pt.support=''; Array.from(document.querySelectorAll('#insSupportSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    render();
+  });
+  $('#resultList').addEventListener('click', function(e){
+    const card = e.target.closest('[data-open]');
+    if(!card) return;
+    const kind = card.getAttribute('data-open');
+    const id = card.getAttribute('data-id');
+    if(kind==='ins') openDetailIns(DATA.insurance.find(function(x){return x.id===id;}));
+    if(kind==='sp') openDetailSp(DATA.special.find(function(x){return x.id===id;}));
+    if(kind==='pe') openDetailPe(DATA.pension.find(function(x){return x.id===id;}));
+    if(kind==='pt') openDetailPt(DATA.partners.find(function(x){return x.id===id;}));
+  });
+  $('#backBtn').addEventListener('click', function(){ $('#detail').classList.remove('open'); });
+  window.__TRUST_APP__ = { state: state, filterInsurance: filterInsurance, filterPartners: filterPartners, DATA: DATA, render: render, resetAll: resetAll, openDetailIns: openDetailIns };
+  initCompanyFilters();
+  render();
+})();
+
+</script>
+</body>
+</html>
