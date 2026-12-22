@@ -353,8 +353,15 @@ button, input, select { font: inherit; }
             </div>
           </div>
           <div class="field">
-            <label>管理费关键词</label>
-            <input class="mini" id="fMgmt" type="text" placeholder="例如：0.2%、0.3%" />
+            <label>管理费</label>
+            <select class="mini" id="fMgmt">
+              <option value="">全部管理费</option>
+              <option value="0.2">0.2%/年（含区间最低 0.2%）</option>
+              <option value="0.3">0.3%/年（含标准/区间 0.3%）</option>
+              <option value="0.4">0.4%/年（含定制化 0.4%）</option>
+              <option value="0.5+">0.5%/年及以上</option>
+              <option value="custody">含银行保管费 / 托管费</option>
+            </select>
           </div>
           <div class="field">
             <label>其他费用关键词</label>
@@ -375,32 +382,24 @@ button, input, select { font: inherit; }
           <div class="field">
             <label>保单贷款</label>
             <div class="seg" id="loanSeg">
-              <button type="button" class="seg-btn active" data-v="">不限</button>
-              <button type="button" class="seg-btn" data-v="支持">支持/可以</button>
-              <button type="button" class="seg-btn" data-v="不建议">不建议</button>
-              <button type="button" class="seg-btn" data-v="不支持">不支持/不允许</button>
-              <button type="button" class="seg-btn" data-v="部分支持">部分支持</button>
+              <button type="button" class="seg-btn" data-v="yes">可以/支持</button>
+              <button type="button" class="seg-btn" data-v="no">不可以</button>
             </div>
             <input class="mini" id="fLoanKw" type="text" placeholder="再按原文包含筛选" style="margin-top:6px" />
           </div>
           <div class="field">
             <label>减保取现</label>
             <div class="seg" id="reduceSeg">
-              <button type="button" class="seg-btn active" data-v="">不限</button>
-              <button type="button" class="seg-btn" data-v="支持">支持/可以</button>
-              <button type="button" class="seg-btn" data-v="不建议">不建议</button>
-              <button type="button" class="seg-btn" data-v="不支持">不支持/不允许</button>
-              <button type="button" class="seg-btn" data-v="部分支持">部分支持</button>
+              <button type="button" class="seg-btn" data-v="yes">可以/支持</button>
+              <button type="button" class="seg-btn" data-v="no">不可以</button>
             </div>
             <input class="mini" id="fReduceKw" type="text" placeholder="再按原文包含筛选" style="margin-top:6px" />
           </div>
           <div class="field">
             <label>生存金进信托</label>
             <div class="seg" id="survSeg">
-              <button type="button" class="seg-btn active" data-v="">不限</button>
-              <button type="button" class="seg-btn" data-v="支持">支持/接受</button>
-              <button type="button" class="seg-btn" data-v="不建议">不建议</button>
-              <button type="button" class="seg-btn" data-v="不接受">不接受/不支持</button>
+              <button type="button" class="seg-btn" data-v="yes">可以/支持</button>
+              <button type="button" class="seg-btn" data-v="no">不可以</button>
             </div>
             <input class="mini" id="fSurvKw" type="text" placeholder="再按原文包含筛选" style="margin-top:6px" />
           </div>
@@ -934,28 +933,50 @@ button, input, select { font: inherit; }
     });
 
     // 6) 属性
-    if(res.tab === 'insurance'){
+    res.mgmt = '';
+    if(res.tab === 'insurance' || res.tab === 'partners'){
       if(/长承福/.test(t)){
         res.brand = /不支持长承福|不能用长承福|不可用长承福|不用长承福/.test(t) ? '不支持' : '可用长承福';
         t = t.replace(/不支持长承福|不能用长承福|不可用长承福|不用长承福|长承福/g, ' ');
       }
       if(/免设立费|免设立|免设|设立费全免|优惠/.test(t)){ res.setupFree = true; t = t.replace(/优惠免设立费|免设立费|免设立|免设|设立费全免|有优惠|优惠/g, ' '); }
-      function attr(word, neg){
-        if(t.indexOf(word) < 0) return '';
-        const negRe = new RegExp('(不支持|不允许|不可以|不能)\\s*' + word + '|' + word + '\\s*(不支持|不允许)');
-        const v = negRe.test(t) ? neg : '支持';
-        t = t.replace(new RegExp('(不支持|不允许|不可以|不能|支持|可以|可)?\\s*' + word + '\\s*(进信托)?\\s*(不支持|不允许)?', 'g'), ' ');
-        return v;
+      // 保单贷款 / 减保取现 / 生存金进信托：肯定句、询问句 → yes；否定句 → no
+      function attrYesNo(words){
+        var tt = t.replace(/能不能|能否|可不可以|是否可以|是否能|是否支持/g, '能');
+        for(const word of words){
+          const idx = tt.indexOf(word);
+          if(idx < 0) continue;
+          const before = tt.slice(Math.max(0, idx - 6), idx);
+          const after = tt.slice(idx + word.length, idx + word.length + 8);
+          const negBefore = /(不可以|不可|不能|不支持|不允许|不接受|禁止|无法|不让|不予)\s*(做|办理|进行|将|把)?\s*$/.test(before);
+          const negAfter = /^\s*(进入|进信托|进|入)?\s*(不可以|不可|不能|不支持|不允许|不接受|禁止)/.test(after);
+          const v = (negBefore || negAfter) ? 'no' : 'yes';
+          const strip = new RegExp('(不可以|不可|不能|能不能|能否|可不可以|是否可以|是否能|是否支持|是否|不支持|不允许|不接受|禁止|支持|可以|可|能进|能)?\\s*' + word + '\\s*(进入信托|进信托|进入|进|入信托)?\\s*(不可以|不可|不能|不支持|不允许|不接受|禁止)?', 'g');
+          t = t.replace(strip, ' ').replace(/是否|能不能|能否|可不可以/g, ' ');
+          return v;
+        }
+        return '';
       }
-      res.loan = attr('保单贷款', '不支持') || attr('贷款', '不支持');
-      res.reduce = attr('减保取现', '不支持') || attr('减保', '不支持');
-      res.survival = attr('生存金', '不接受');
+      res.loan = attrYesNo(['保单贷款', '贷款']);
+      res.reduce = attrYesNo(['减保取现', '部分领取', '减保']);
+      res.survival = attrYesNo(['生存金']);
+      // 管理费档位
+      (function(){
+        var mm;
+        if(/保管费|托管费|托管行/.test(t)){ res.mgmt = 'custody'; t = t.replace(/(含|有|带)?\s*(银行)?\s*(保管费|托管费|托管行费?)/g, ' '); }
+        else if((mm = t.match(/(^|[^\d.])(0\.[2-9]|1(?:\.0)?)\s*%/))){
+          const x = mm[2];
+          res.mgmt = x === '0.2' ? '0.2' : x === '0.3' ? '0.3' : x === '0.4' ? '0.4' : '0.5+';
+          t = t.replace(mm[0], mm[1]);
+        }
+        if(res.mgmt) t = t.replace(/管理费|费率|每年|每年|年/g, ' ');
+      })();
       // 区域
       for(const r of REGION_WORDS){
         if(t.indexOf(r) >= 0){ res.region = r; t = t.split(r).join(' '); break; }
       }
     }
-    res.leftover = t.replace(/同时|一起|并且|以及|对接|合作|保险公司|保险金|查询|请问|帮我|我想|想找|找一下|找|信托公司|信托|公司|有哪几家|有哪些|哪几家|哪些|几家|是多少|多少|起点|起投|门槛|起|的|了|吗|呢|啊|模式|支持|可以|要求|客户|一下|看看|和|与|及|以及|[，,。.、？?！!；;：:\s]/g, '');
+    res.leftover = t.replace(/是否|能不能|能否|可不可以|同时|一起|并且|以及|对接|合作|保险公司|保险金|查询|请问|帮我|我想|想找|找一下|找|信托公司|信托|公司|有哪几家|有哪些|哪几家|哪些|几家|是多少|多少|起点|起投|门槛|起|的|了|吗|呢|啊|模式|支持|可以|要求|客户|一下|看看|和|与|及|以及|[，,。.、？?！!；;：:\s]/g, '');
     return res;
   }
   function fmtWan(v){ v = Number(v); return (Math.round(v * 100) / 100) + '万'; }
@@ -972,6 +993,21 @@ button, input, select { font: inherit; }
     const p = parseNL(text);
     var sum = [];
     resetAll(true);
+    const hasAttr = !!(p.loan || p.reduce || p.survival || p.mgmt);
+    if(p.tab === 'partners' && hasAttr && (p.insurers || []).length){
+      // 同时提到保司和 保单贷款/减保/生存金/管理费：转到保险金信托页签，限定为同时对接这些保司的信托公司
+      p.insurerLabels = p.insurers.map(brandLabel);
+      p.fromPartners = true;
+      p.tab = 'insurance';
+      const names = [];
+      DATA.partners.forEach(function(pt){
+        const ok = p.insurers.every(function(b){ return partnerEntriesForBrand(pt, b, p.support).length > 0; });
+        if(ok) insuranceForName(pt.name).forEach(function(x){ if(names.indexOf(x.name) < 0) names.push(x.name); });
+      });
+      p.companies = p.companies.length ? p.companies.filter(function(n){ return names.indexOf(n) >= 0; }) : names;
+      p.partnerMatched = names;
+      if(!names.length) p.companies = ['__none__'];
+    }
     setTab(p.tab);
     const tabName = { insurance: '保险金信托', special: '特殊需要', pension: '养老服务', partners: '对接保司' }[p.tab];
     if(p.tab === 'insurance'){
@@ -989,13 +1025,15 @@ button, input, select { font: inherit; }
         sum.push('门槛 ≤' + fmtWan(p.thr));
       }
       p.companies.forEach(function(n){ state.companies.add(n); });
-      if(p.companies.length) sum.push('公司 ' + p.companies.join('、'));
+      if(p.fromPartners) sum.push('对接保司（同时支持）' + p.insurerLabels.join('、'));
+      if(p.companies.length && p.companies[0] !== '__none__') sum.push('公司 ' + p.companies.join('、'));
       if(p.region){ state.region = p.region; $('#fRegion').value = p.region; sum.push('区域 ' + p.region); }
       if(p.brand){ state.brand = p.brand; setSegActive('brandSeg', 'data-v', p.brand); sum.push('品牌 ' + p.brand); }
       if(p.setupFree){ state.setupFee = 'free'; setSegActive('setupFeeSeg', 'data-v', 'free'); sum.push('免设立费/有免设优惠'); }
-      if(p.loan){ state.loanCat = p.loan; setSegActive('loanSeg', 'data-v', p.loan); sum.push('保单贷款 ' + p.loan); }
-      if(p.reduce){ state.reduceCat = p.reduce; setSegActive('reduceSeg', 'data-v', p.reduce); sum.push('减保 ' + p.reduce); }
-      if(p.survival){ state.survCat = p.survival; setSegActive('survSeg', 'data-v', p.survival); sum.push('生存金 ' + p.survival); }
+      if(p.loan){ state.loanCat = p.loan; syncBinarySeg('loanSeg', p.loan); sum.push('保单贷款 ' + yesNoLabel(p.loan)); }
+      if(p.reduce){ state.reduceCat = p.reduce; syncBinarySeg('reduceSeg', p.reduce); sum.push('减保 ' + yesNoLabel(p.reduce)); }
+      if(p.survival){ state.survCat = p.survival; syncBinarySeg('survSeg', p.survival); sum.push('生存金进信托 ' + yesNoLabel(p.survival)); }
+      if(p.mgmt){ state.mgmt = p.mgmt; $('#fMgmt').value = p.mgmt; sum.push(MGMT_LABELS[p.mgmt]); }
       if(secondaryCount() > 0) state.moreOpen = true;
     } else if(p.tab === 'partners'){
       state.pt.selected = (p.insurers || []).slice();
@@ -1048,6 +1086,66 @@ button, input, select { font: inherit; }
     return n;
   }
 
+  /* ===================== 管理费下拉 & 贷款/减保/生存金 二元归类 ===================== */
+  const MGMT_LABELS = { '0.2': '管理费：0.2%/年', '0.3': '管理费：0.3%/年', '0.4': '管理费：0.4%/年', '0.5+': '管理费：0.5%/年及以上', 'custody': '管理费：含银行保管费/托管费' };
+  function mgmtMatch(item, v){
+    if(!v) return true;
+    const m = String(item.mgmtFee || '');
+    if(v === '0.2') return m.indexOf('0.2%') >= 0 || m.indexOf('0.2-0.3%') >= 0;
+    if(v === '0.3') return m.indexOf('0.3%') >= 0 || m.indexOf('0.2-0.3%') >= 0;
+    if(v === '0.4') return m.indexOf('0.4%') >= 0;
+    if(v === '0.5+') return /0\.[56789]\s*%|(^|[^\d.])1(\.0)?\s*%/.test(m);
+    if(v === 'custody') return /保管费|托管/.test(m);
+    return true;
+  }
+  // 用户确认的二元归类名单（按公司名）；名单之外的公司再按原文规则兜底
+  const YESNO_LISTS = {
+    loan: {
+      yes: ['北京信托','大业信托','粤财信托','中诚信托（浙江团队）','平安信托','西藏信托','昆仑信托','中粮信托'],
+      no:  ['五矿信托','国投泰康信托','中诚信托（北京团队）','华润信托','长安信托','江苏信托','华能贵诚信托','财信信托','中原信托']
+    },
+    reduce: {
+      yes: ['北京信托','大业信托','粤财信托','中诚信托（浙江团队）','平安信托','西藏信托','昆仑信托','中粮信托','财信信托','中原信托'],
+      no:  ['五矿信托','国投泰康信托','中诚信托（北京团队）','华润信托','长安信托','江苏信托','华能贵诚信托']
+    },
+    survival: {
+      yes: ['五矿信托','国投泰康信托','大业信托','中诚信托（浙江团队）','中诚信托（北京团队）','华润信托','西藏信托','昆仑信托','长安信托','中粮信托','华能贵诚信托','中原信托'],
+      no:  ['北京信托','粤财信托','平安信托','江苏信托','财信信托']
+    }
+  };
+  function yesNoFallback(item, field){
+    const raw = String(item[field] || '').trim();
+    if(field === 'survival'){
+      if(!raw || raw === '-' || raw === '—' || /不建议|不接受|不支持/.test(raw)) return 'no';
+      return 'yes';
+    }
+    if(/不建议|不允许|不支持|原则上不|有权决定信托终止|终止/.test(raw) && !/可以|支持/.test(raw)) return 'no';
+    return 'yes';
+  }
+  function yesNoOf(item, field){
+    const L = YESNO_LISTS[field];
+    if(L.yes.indexOf(item.name) >= 0) return 'yes';
+    if(L.no.indexOf(item.name) >= 0) return 'no';
+    return yesNoFallback(item, field);
+  }
+  function syncBinarySeg(segId, val){
+    Array.from(document.querySelectorAll('#' + segId + ' .seg-btn')).forEach(function(b){
+      b.classList.toggle('active', !!val && b.getAttribute('data-v') === val);
+    });
+  }
+  function bindBinarySeg(segId, key){
+    const c = $('#' + segId);
+    c.addEventListener('click', function(e){
+      const btn = e.target.closest('.seg-btn');
+      if(!btn || !c.contains(btn)) return;
+      const v = btn.getAttribute('data-v');
+      state[key] = (state[key] === v) ? '' : v;   // 再次点击已选中的按钮 → 取消选中
+      syncBinarySeg(segId, state[key]);
+      render();
+    });
+  }
+  function yesNoLabel(v){ return v === 'yes' ? '可以/支持' : v === 'no' ? '不可以' : ''; }
+
   function filterInsurance(){
     const kw = state.keyword.trim();
     return DATA.insurance.filter(function(item){
@@ -1066,16 +1164,16 @@ button, input, select { font: inherit; }
       if(state.region && !(contains(item.region, state.region) || contains(item.focusRegion, state.region))) return false;
       if(state.setupFee === 'free'){ if(!(item.cats.setupFeeFree || item.hasPromoColor)) return false; }
       else if(state.setupFee === 'has'){ if(!contains(item.setupFee, '免设立费') && !contains(item.promo, '免设立费')) return false; }
-      if(!contains(item.mgmtFee, state.mgmt)) return false;
+      if(!mgmtMatch(item, state.mgmt)) return false;
       if(!contains(item.otherFee, state.other)) return false;
       if(!contains(item.append, state.append)) return false;
       if(!contains(item.beneficiary, state.bene)) return false;
       if(!contains(item.supervisor, state.superv)) return false;
-      if(state.loanCat && !catMatch(item.cats.loan, state.loanCat)) return false;
+      if(state.loanCat && yesNoOf(item, 'loan') !== state.loanCat) return false;
       if(!contains(item.loan, state.loanKw)) return false;
-      if(state.reduceCat && !catMatch(item.cats.reduce, state.reduceCat)) return false;
+      if(state.reduceCat && yesNoOf(item, 'reduce') !== state.reduceCat) return false;
       if(!contains(item.reduce, state.reduceKw)) return false;
-      if(state.survCat && !catMatch(item.cats.survival, state.survCat)) return false;
+      if(state.survCat && yesNoOf(item, 'survival') !== state.survCat) return false;
       if(!contains(item.survival, state.survKw)) return false;
       if(state.brand === '可用长承福' && item.cats.brand !== '可用长承福') return false;
       if(state.brand === '不支持' && item.cats.brand !== '不支持') return false;
@@ -1193,16 +1291,16 @@ button, input, select { font: inherit; }
       state.companies.forEach(function(n){ chips.push(['co:'+n, n]); });
       if(state.region) chips.push(['region', '区域:'+state.region]);
       if(state.setupFee) chips.push(['setupFee', '设立费筛选']);
-      if(state.mgmt) chips.push(['mgmt', '管理费:'+state.mgmt]);
+      if(state.mgmt) chips.push(['mgmt', MGMT_LABELS[state.mgmt] || ('管理费：'+state.mgmt)]);
       if(state.other) chips.push(['other', '其他费用:'+state.other]);
       if(state.append) chips.push(['append', '追加:'+state.append]);
       if(state.bene) chips.push(['bene', '受益人:'+state.bene]);
       if(state.superv) chips.push(['superv', '监察人:'+state.superv]);
-      if(state.loanCat) chips.push(['loanCat', '贷款:'+state.loanCat]);
+      if(state.loanCat) chips.push(['loanCat', '保单贷款:'+yesNoLabel(state.loanCat)]);
       if(state.loanKw) chips.push(['loanKw', '贷款含:'+state.loanKw]);
-      if(state.reduceCat) chips.push(['reduceCat', '减保:'+state.reduceCat]);
+      if(state.reduceCat) chips.push(['reduceCat', '减保取现:'+yesNoLabel(state.reduceCat)]);
       if(state.reduceKw) chips.push(['reduceKw', '减保含:'+state.reduceKw]);
-      if(state.survCat) chips.push(['survCat', '生存金:'+state.survCat]);
+      if(state.survCat) chips.push(['survCat', '生存金进信托:'+yesNoLabel(state.survCat)]);
       if(state.survKw) chips.push(['survKw', '生存金含:'+state.survKw]);
       if(state.brand) chips.push(['brand', state.brand]);
       if(state.note) chips.push(['note', '备注:'+state.note]);
@@ -1457,10 +1555,11 @@ button, input, select { font: inherit; }
     state.pt = { companies: new Set(), insurer:'', support:'', selected: [] };
     Array.from(document.querySelectorAll('#modeSeg .seg-btn')).forEach(function(b){ b.classList.toggle('active', b.dataset.mode==='all'); });
     Array.from(document.querySelectorAll('#thrSeg .seg-btn')).forEach(function(b){ b.classList.toggle('active', b.dataset.thr===''); });
-    ['setupFeeSeg','loanSeg','reduceSeg','survSeg','brandSeg','promoSeg','insSupportSeg'].forEach(function(id){
+    ['setupFeeSeg','brandSeg','promoSeg','insSupportSeg'].forEach(function(id){
       Array.from(document.querySelectorAll('#'+id+' .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); });
     });
     ['fRegion','fMgmt','fOther','fAppend','fBene','fSuper','fLoanKw','fReduceKw','fSurvKw','fNote','fPromoKw','fHigh','spThr','spFee','spMgmt','spSettlor','spInst','spPay','spBene','spRem','spPromo','peThr','peFee','peEl','pePromo','insurerQ'].forEach(function(id){ var el=$('#'+id); if(el) el.value=''; });
+    syncBinarySeg('loanSeg', ''); syncBinarySeg('reduceSeg', ''); syncBinarySeg('survSeg', '');
     initCompanyFilters();
     render();
   }
@@ -1480,9 +1579,9 @@ button, input, select { font: inherit; }
   bindSeg($('#modeSeg'), 'data-mode', function(v){ state.mode = v; });
   bindSeg($('#thrSeg'), 'data-thr', function(v){ state.thrMax = v; });
   bindSeg($('#setupFeeSeg'), 'data-v', function(v){ state.setupFee = v; });
-  bindSeg($('#loanSeg'), 'data-v', function(v){ state.loanCat = v; });
-  bindSeg($('#reduceSeg'), 'data-v', function(v){ state.reduceCat = v; });
-  bindSeg($('#survSeg'), 'data-v', function(v){ state.survCat = v; });
+  bindBinarySeg('loanSeg', 'loanCat');
+  bindBinarySeg('reduceSeg', 'reduceCat');
+  bindBinarySeg('survSeg', 'survCat');
   bindSeg($('#brandSeg'), 'data-v', function(v){ state.brand = v; });
   bindSeg($('#promoSeg'), 'data-v', function(v){ state.promo = v; });
   bindSeg($('#insSupportSeg'), 'data-v', function(v){ state.pt.support = v; });
@@ -1493,7 +1592,7 @@ button, input, select { font: inherit; }
   $('#moreToggle').addEventListener('click', function(){ state.moreOpen = !state.moreOpen; render(); });
   function bindInput(id, setter){ $(id).addEventListener('input', function(e){ setter(e.target.value); render(); }); }
   bindInput('#fRegion', function(v){ state.region=v; });
-  bindInput('#fMgmt', function(v){ state.mgmt=v; });
+  $('#fMgmt').addEventListener('change', function(e){ state.mgmt = e.target.value; render(); });
   bindInput('#fOther', function(v){ state.other=v; });
   bindInput('#fAppend', function(v){ state.append=v; });
   bindInput('#fBene', function(v){ state.bene=v; });
@@ -1534,11 +1633,11 @@ button, input, select { font: inherit; }
     else if(id==='append'){ state.append=''; $('#fAppend').value=''; }
     else if(id==='bene'){ state.bene=''; $('#fBene').value=''; }
     else if(id==='superv'){ state.superv=''; $('#fSuper').value=''; }
-    else if(id==='loanCat'){ state.loanCat=''; Array.from(document.querySelectorAll('#loanSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='loanCat'){ state.loanCat=''; syncBinarySeg('loanSeg', ''); }
     else if(id==='loanKw'){ state.loanKw=''; $('#fLoanKw').value=''; }
-    else if(id==='reduceCat'){ state.reduceCat=''; Array.from(document.querySelectorAll('#reduceSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='reduceCat'){ state.reduceCat=''; syncBinarySeg('reduceSeg', ''); }
     else if(id==='reduceKw'){ state.reduceKw=''; $('#fReduceKw').value=''; }
-    else if(id==='survCat'){ state.survCat=''; Array.from(document.querySelectorAll('#survSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
+    else if(id==='survCat'){ state.survCat=''; syncBinarySeg('survSeg', ''); }
     else if(id==='survKw'){ state.survKw=''; $('#fSurvKw').value=''; }
     else if(id==='brand'){ state.brand=''; Array.from(document.querySelectorAll('#brandSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
     else if(id==='note'){ state.note=''; $('#fNote').value=''; }
@@ -1676,14 +1775,20 @@ button, input, select { font: inherit; }
       if(p.mode) groups.push(recogGroup('', ['模式：' + modeKeyLabel(p.mode)]));
       if(p.thr !== '') groups.push(recogGroup('', ['门槛：≤' + fmtWan(p.thr)]));
     }
-    if(p.companies && p.companies.length) groups.push(recogGroup('信托公司：', p.companies));
+    if(p.fromPartners){
+      const labs = p.insurerLabels || [];
+      if(labs.length) groups.push(recogGroup(labs.length > 1 ? '保司（' + labs.length + '家，同时对接）：' : '保司：', labs, 'ins'));
+    }
+    if(p.companies && p.companies.length && p.companies[0] !== '__none__') groups.push(recogGroup('信托公司：', p.companies));
+    if(p.fromPartners && p.partnerMatched && !p.partnerMatched.length) groups.push(recogGroup('', ['没有同时对接这些保司的信托公司']));
     if(p.tab === 'insurance'){
       if(p.brand) groups.push(recogGroup('', ['品牌：' + p.brand]));
       if(p.setupFree) groups.push(recogGroup('', ['优惠：免设立费/有免设优惠']));
       if(p.region) groups.push(recogGroup('', ['区域：' + p.region]));
-      if(p.loan) groups.push(recogGroup('', ['保单贷款：' + p.loan]));
-      if(p.reduce) groups.push(recogGroup('', ['减保：' + p.reduce]));
-      if(p.survival) groups.push(recogGroup('', ['生存金：' + p.survival]));
+      if(p.loan) groups.push(recogGroup('', ['保单贷款：' + yesNoLabel(p.loan)]));
+      if(p.reduce) groups.push(recogGroup('', ['减保取现：' + yesNoLabel(p.reduce)]));
+      if(p.survival) groups.push(recogGroup('', ['生存金进信托：' + yesNoLabel(p.survival)]));
+      if(p.mgmt) groups.push(recogGroup('', [MGMT_LABELS[p.mgmt]]));
     }
     if(p.tab !== 'insurance' && p.tab !== 'partners' && state.keyword) groups.push(recogGroup('', ['关键词：' + state.keyword]));
     rows.push('<div class="recog-row"><div class="recog-k">识别到的元素</div><div class="recog-v">' + groups.join('') + '</div></div>');
@@ -1741,7 +1846,7 @@ button, input, select { font: inherit; }
     $('#nlInput').value = b.getAttribute('data-q');
     runNL();
   });
-  window.__TRUST_APP__ = { state: state, filterInsurance: filterInsurance, filterPartners: filterPartners, DATA: DATA, render: render, resetAll: resetAll, openDetailIns: openDetailIns, parseNL: parseNL, applyNL: applyNL };
+  window.__TRUST_APP__ = { yesNoOf: yesNoOf, mgmtMatch: mgmtMatch, YESNO_LISTS: YESNO_LISTS, state: state, filterInsurance: filterInsurance, filterPartners: filterPartners, DATA: DATA, render: render, resetAll: resetAll, openDetailIns: openDetailIns, parseNL: parseNL, applyNL: applyNL };
   initCompanyFilters();
   render();
 })();
