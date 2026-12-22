@@ -198,6 +198,27 @@ button, input, select { font: inherit; }
 }
 .nl-summary.show { display: block; }
 .nl-summary.none { color: var(--muted); background: #F3F0EB; }
+/* ---- 多保司 ---- */
+.ins-add-row { display: flex; gap: 8px; }
+.ins-add-row input { flex: 1; min-width: 0; }
+.ins-add-btn {
+  flex: none; border: 1px solid #E5C97A; background: var(--gold-soft); color: #7A5A10;
+  border-radius: 10px; padding: 0 14px; font-weight: 700; min-height: 40px;
+}
+.ins-sel { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.ins-sel:empty { display: none; }
+.ins-sel .lbl { font-size: 11px; color: var(--muted); }
+.ins-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 112px; overflow: auto; }
+.ins-quick .seg-btn { padding: 5px 10px; font-size: 12px; min-height: 30px; }
+.mi-box { margin-top: 10px; border: 1px solid #E5C97A; background: #FFFDF7; border-radius: 10px; padding: 8px 10px; }
+.mi-title { font-size: 11px; color: #8A6A12; font-weight: 700; margin-bottom: 6px; }
+.mi-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #EFE3C2; font-size: 13px; }
+.mi-row:last-child { border-bottom: 0; }
+.mi-name { font-weight: 700; min-width: 0; word-break: break-word; }
+.mi-badge { flex: none; font-size: 11px; border-radius: 999px; padding: 2px 8px; font-weight: 700; }
+.mi-badge.both { background: #F1EEE9; color: #2F2A26; border: 1px solid #D9D2C8; }
+.mi-badge.only10 { background: #FFF5F5; color: var(--only10); border: 1px solid #F0B6B6; }
+.ins-pill.hit { box-shadow: 0 0 0 2px rgba(201,162,39,0.55); }
 </style>
 </head>
 <body>
@@ -232,6 +253,7 @@ button, input, select { font: inherit; }
         <button type="button" class="nl-ex" data-q="粤财 2.0">粤财 2.0</button>
         <button type="button" class="nl-ex" data-q="1.0 100万 长承福">1.0 100万 长承福</button>
         <button type="button" class="nl-ex" data-q="对接长城人寿">对接长城人寿</button>
+        <button type="button" class="nl-ex" data-q="长城人寿、中国人寿">长城人寿、中国人寿</button>
       </div>
       <div class="nl-summary" id="nlSummary" role="status"></div>
     </div>
@@ -403,8 +425,14 @@ button, input, select { font: inherit; }
       <div class="card-block">
         <div class="block-title">对接保司查询</div>
         <div class="field">
-          <label>按保司名称查（例如：长城人寿）</label>
-          <input class="mini" id="insurerQ" type="text" placeholder="输入保司关键词" />
+          <label>按保司名称查（可同时输入多家，用空格、顿号、逗号、+ 分隔）</label>
+          <div class="ins-add-row">
+            <input class="mini" id="insurerQ" type="text" placeholder="例如：长城人寿、中国人寿" enterkeyhint="done" autocomplete="off" />
+            <button type="button" class="ins-add-btn" id="insAddBtn">添加</button>
+          </div>
+          <div class="ins-sel" id="insSel"></div>
+          <div class="hint">多家保司按“同时对接”筛选：信托公司须同时对接所选的每一家保司。点下方常用保司可快速添加/取消。</div>
+          <div class="ins-quick" id="insQuick"></div>
         </div>
         <div class="field">
           <label>支持模式</label>
@@ -461,7 +489,7 @@ button, input, select { font: inherit; }
     setupFee: '',
     sp: { companies: new Set(), thr:'', fee:'', mgmt:'', settlor:'', inst:'', pay:'', bene:'', rem:'', promo:'' },
     pe: { companies: new Set(), thr:'', fee:'', el:'', promo:'' },
-    pt: { companies: new Set(), insurer:'', support:'' },
+    pt: { companies: new Set(), insurer:'', support:'', selected: [] },
   };
   function esc(s){
     return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -608,6 +636,103 @@ button, input, select { font: inherit; }
     return terms.some(function(t){ return contains(ins.name, t) || contains(ins.raw, t) || contains(ins.note, t); });
   }
 
+
+  /* ===================== 多保司识别（对接保司） ===================== */
+  // 保司“品牌”归一：把原表中同一家保司的不同写法归到同一品牌，便于多家同时匹配
+  function insBrand(name){
+    var n = String(name || '').replace(/[。．\s]/g, '');
+    if(/太平洋/.test(n)) return '太平洋';
+    if(/太平/.test(n)) return '太平';               // 太平 / 太平人寿 / 太平养老人寿
+    if(/中国人寿/.test(n)) return '中国人寿';
+    if(/长城/.test(n)) return '长城';
+    if(/平安养老/.test(n)) return '平安养老';
+    if(/平安/.test(n)) return '平安';
+    if(/泰康养老/.test(n)) return '泰康养老';
+    if(/泰康/.test(n)) return '泰康';
+    if(/陆家嘴/.test(n)) return '陆家嘴国泰';
+    if(/大家养老/.test(n)) return '大家养老';
+    if(/大家/.test(n)) return '大家';
+    if(/复星保德信/.test(n)) return '复星保德信';
+    if(/人保健康/.test(n)) return '人保健康';
+    if(/人保|中国人民/.test(n)) return '人保';
+    if(/国民养老/.test(n)) return '国民养老';
+    if(/中信保诚|中信保城/.test(n)) return '中信保诚';
+    if(/和谐健康/.test(n)) return '和谐健康';
+    var b = n.replace(/(人寿保险|保险|人寿|相互|社)+$/g, '');
+    return b || n;
+  }
+  // 品牌 → 展示名（优先用常见全称）
+  const BRAND_LABEL = { '太平洋': '太平洋人寿', '太平': '太平人寿', '长城': '长城人寿', '平安': '平安人寿', '泰康': '泰康人寿',
+    '大家': '大家人寿', '人保': '人保寿险' };
+  function brandLabel(b){ return BRAND_LABEL[b] || b; }
+  // 简称 → 品牌
+  const INSURER_SHORT = { '国寿': '中国人寿', '太保': '太平洋', '太平洋保险': '太平洋', '长城': '长城', '人保': '人保', '中国人保': '人保',
+    '友邦': '友邦', '复星': '复星保德信', '陆家嘴': '陆家嘴国泰', '新华': '新华', '阳光': '阳光', '大家': '大家', '泰康': '泰康', '平安': '平安',
+    '太平': '太平', '中意': '中意', '信泰': '信泰', '弘康': '弘康', '瑞泰': '瑞泰', '中英': '中英', '中荷': '中荷', '中邮': '中邮',
+    '同方': '同方', '利安': '利安', '百年': '百年', '建信': '建信', '农银': '农银', '昆仑健康': '昆仑健康', '和谐健康': '和谐健康' };
+  // 这些词只有在“对接/保司”语境或已识别出其他保司时才算保司（否则可能是信托公司简称）
+  const AMBIG_INSURER_WORDS = ['平安', '泰康', '昆仑', '大家', '幸福', '前海', '安联', '英大', '同方', '横琴'];
+  const INSURER_LEX = (function(){
+    const lex = {};
+    DATA.partners.forEach(function(p){
+      p.insurers.forEach(function(i){
+        const nm = String(i.name || '').replace(/[。．\s]/g, '');
+        if(nm.length >= 2) lex[nm] = insBrand(nm);
+      });
+    });
+    Object.keys(INSURER_SHORT).forEach(function(k){ if(!lex[k]) lex[k] = INSURER_SHORT[k]; });
+    lex['太平洋'] = '太平洋'; lex['太保'] = '太平洋'; lex['国寿'] = '中国人寿';
+    return lex;
+  })();
+  const INSURER_LEX_KEYS = Object.keys(INSURER_LEX).sort(function(a,b){ return b.length - a.length; });
+  // 在文本中找出所有保司（最长匹配优先、不重叠），返回 [{brand,label,start,end,key}]，按出现顺序
+  function findInsurers(text, allowAmbig){
+    const s = String(text || '');
+    const used = new Array(s.length).fill(false);
+    const hits = [];
+    for(var i = 0; i < s.length; i++){
+      if(used[i]) continue;
+      for(const k of INSURER_LEX_KEYS){
+        if(s.substr(i, k.length) !== k) continue;
+        var overlap = false;
+        for(var j = i; j < i + k.length; j++){ if(used[j]){ overlap = true; break; } }
+        if(overlap) continue;
+        // “平安信托”“泰康信托”等是信托公司，不算保司
+        if(/^\s*信托/.test(s.slice(i + k.length)) && /^(平安|泰康|昆仑|北京|江苏|西藏)$/.test(k)) break;
+        if(!allowAmbig && AMBIG_INSURER_WORDS.indexOf(k) >= 0) break;
+        for(var j2 = i; j2 < i + k.length; j2++) used[j2] = true;
+        hits.push({ brand: INSURER_LEX[k], key: k, start: i, end: i + k.length });
+        break;
+      }
+    }
+    const out = [];
+    hits.forEach(function(h){
+      if(!out.some(function(x){ return x.brand === h.brand; })){ h.label = brandLabel(h.brand); out.push(h); }
+    });
+    return out;
+  }
+  function splitInsurerInput(v){
+    return String(v || '').split(/[\s、,，+＋\/／;；和与及]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+  }
+  // 单个输入片段 → 品牌；无法识别时返回 null
+  function brandOfToken(tok){
+    const hits = findInsurers(tok, true);
+    if(hits.length === 1){
+      const rest = (tok.slice(0, hits[0].start) + tok.slice(hits[0].end)).replace(/人寿|保险|股份|有限|公司/g, '');
+      if(!rest) return hits[0].brand;
+    }
+    return null;
+  }
+  function supportLabel(s){ return s === '仅1.0' ? '仅支持1.0' : '1.0/2.0均支持'; }
+  // 某信托公司对接的保司中，属于该品牌且满足支持模式的条目
+  function partnerEntriesForBrand(p, brand, support){
+    return p.insurers.filter(function(i){
+      if(insBrand(i.name) !== brand) return false;
+      if(support && i.support !== support) return false;
+      return true;
+    });
+  }
+
   /* ===================== 本地智能回填（纯前端解析，不联网） ===================== */
   const CN_DIGIT = {'零':0,'〇':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
   function cnToNum(s){
@@ -647,24 +772,27 @@ button, input, select { font: inherit; }
     if(/特殊需要|特需/.test(t)) res.tab = 'special';
     else if(/养老服务|养老/.test(t) && !/泰康养老|平安养老|大家养老|国民养老|太平养老/.test(t)) res.tab = 'pension';
 
-    // 2) 保司（仅在对接语境，或明确写出保司全称时）
-    const insKeys = aliasKeys(INSURER_ALIASES);
-    var foundIns = '';
-    for(const k of insKeys){
-      if(t.indexOf(k) >= 0){
-        // “泰康”单独出现且非对接语境时视为国投泰康信托
-        if(k === '泰康' && !wantPartner && !/泰康人寿|泰康保险|泰康养老/.test(t)) continue;
-        if(k === '平安' ) continue;
-        foundIns = k; break;
+    // 2) 保司（可多家）：先按“对接语境”宽松识别，否则只认明确的保司名
+    res.insurers = [];
+    var insHits = findInsurers(t, wantPartner);
+    if(!wantPartner && insHits.length < 2){
+      // 非对接语境：只有写出保司特征（人寿/保险/养老）或简称但不是信托公司简称时才算
+      insHits = insHits.filter(function(h){ return /人寿|保险/.test(h.key) || ['国寿','太保','长城','友邦','复星','中意'].indexOf(h.key) >= 0; });
+    }
+    if(insHits.length >= 2 || wantPartner || (insHits.length === 1 && res.tab === 'insurance')){
+      if(insHits.length){
+        res.tab = 'partners';
+        res.insurers = insHits.map(function(h){ return h.brand; });
+        // 从文本中移除已识别的保司片段（倒序删除）
+        insHits.slice().sort(function(a,b){ return b.start - a.start; }).forEach(function(h){ t = t.slice(0, h.start) + ' ' + t.slice(h.end); });
       }
     }
-    if(/平安人寿|平安养老/.test(t)) foundIns = t.indexOf('平安养老') >= 0 ? '平安养老' : '平安人寿';
-    if(wantPartner || (foundIns && /人寿|保险/.test(foundIns))){
+    if(wantPartner){
       res.tab = 'partners';
-      if(foundIns){ res.insurer = INSURER_ALIASES[foundIns]; t = t.split(foundIns).join(' '); }
-      else if(/平安/.test(t) && !/平安信托/.test(t)){ res.insurer = '平安人寿'; t = t.replace('平安', ' '); }
-      else if(/泰康/.test(t) && !/泰康信托/.test(t)){ res.insurer = '泰康'; t = t.replace('泰康', ' '); }
+      if(!res.insurers.length && /平安/.test(t) && !/平安信托/.test(t)){ res.insurers = ['平安']; t = t.replace('平安', ' '); }
+      else if(!res.insurers.length && /泰康/.test(t) && !/泰康信托/.test(t)){ res.insurers = ['泰康']; t = t.replace('泰康', ' '); }
     }
+    res.insurer = res.insurers.length ? brandLabel(res.insurers[0]) : '';
     if(/仅支持\s*1\.0|只支持\s*1\.0|仅\s*1\.0/.test(t) && res.tab === 'partners'){ res.support = '仅1.0'; t = t.replace(/仅支持\s*1\.0|只支持\s*1\.0|仅\s*1\.0/g, ' '); }
     else if(/均支持|都支持|1\.0\s*(与|和|\+|、)\s*2\.0/.test(t) && res.tab === 'partners'){ res.support = '1.0+2.0'; t = t.replace(/均支持|都支持|1\.0\s*(与|和|\+|、)\s*2\.0/g, ' '); }
 
@@ -675,6 +803,8 @@ button, input, select { font: inherit; }
       else if(/(^|[^\d.])2\.0(?!\d)/.test(t)){ res.mode = 'm20'; t = t.replace(/2\.0/g, ' '); }
       else if(/(^|[^\d.])1\.0(?!\d)/.test(t)){ res.mode = 'm10'; t = t.replace(/1\.0/g, ' '); }
     } else {
+      if(!res.support && /(^|[^\d.])2\.0(?!\d)/.test(t)){ res.support = '1.0+2.0'; res.ptMode = '2.0'; }
+      else if(!res.support && /(^|[^\d.])1\.0(?!\d)/.test(t)){ res.ptMode = '1.0'; }
       t = t.replace(/(^|[^\d.])[12]\.[05](?!\d)/g, ' ');
     }
 
@@ -755,7 +885,7 @@ button, input, select { font: inherit; }
   }
   function applyNL(text){
     const p = parseNL(text);
-    const sum = [];
+    var sum = [];
     resetAll(true);
     setTab(p.tab);
     const tabName = { insurance: '保险金信托', special: '特殊需要', pension: '养老服务', partners: '对接保司' }[p.tab];
@@ -783,12 +913,11 @@ button, input, select { font: inherit; }
       if(p.survival){ state.survCat = p.survival; setSegActive('survSeg', 'data-v', p.survival); sum.push('生存金 ' + p.survival); }
       if(secondaryCount() > 0) state.moreOpen = true;
     } else if(p.tab === 'partners'){
-      sum.push('页签 ' + tabName);
-      if(p.insurer){ state.pt.insurer = p.insurer; $('#insurerQ').value = p.insurer; sum.push('保司 ' + p.insurer); }
-      if(p.support){ state.pt.support = p.support; setSegActive('insSupportSeg', 'data-v', p.support); sum.push(p.support); }
+      state.pt.selected = (p.insurers || []).slice();
+      if(p.support){ state.pt.support = p.support; setSegActive('insSupportSeg', 'data-v', p.support); }
       p.companies.forEach(function(n){ state.pt.companies.add(n); });
-      if(p.companies.length) sum.push('公司 ' + p.companies.join('、'));
-      if(!p.insurer && !p.companies.length && p.leftover){ state.pt.insurer = p.leftover; $('#insurerQ').value = p.leftover; sum.push('保司 ' + p.leftover); }
+      if(!state.pt.selected.length && !p.companies.length && p.leftover){ state.pt.insurer = p.leftover; $('#insurerQ').value = p.leftover; }
+      renderInsSel();
     } else {
       sum.push('页签 ' + tabName);
       const set = p.tab === 'special' ? state.sp.companies : state.pe.companies;
@@ -800,9 +929,23 @@ button, input, select { font: inherit; }
     render();
     const count = $('#resultCount').textContent;
     const box = $('#nlSummary');
+    if(p.tab === 'partners'){
+      const labs = state.pt.selected.map(brandLabel);
+      var parts = [];
+      if(labs.length > 1) parts.push('对接保司（同时支持）' + labs.join('、'));
+      else if(labs.length === 1) parts.push('对接保司 ' + labs[0]);
+      else parts.push('页签 对接保司');
+      if(state.pt.insurer) parts.push('保司 ' + state.pt.insurer);
+      if(p.ptMode === '2.0') parts.push('模式 2.0（1.0与2.0均支持）');
+      else if(p.ptMode === '1.0') parts.push('模式 1.0');
+      else if(p.support === '仅1.0') parts.push('仅支持1.0');
+      else if(p.support === '1.0+2.0') parts.push('1.0与2.0均支持');
+      if(p.companies.length) parts.push('公司 ' + p.companies.join('、'));
+      sum = parts;
+    }
     if(sum.length){
       box.className = 'nl-summary show';
-      box.textContent = '已识别回填：' + sum.join(' · ') + '，共 ' + count + ' 条结果';
+      box.textContent = '已识别回填：' + sum.join(' · ') + '，共 ' + count + (p.tab === 'partners' ? ' 家信托公司' : ' 条结果');
     } else {
       box.className = 'nl-summary show none';
       box.textContent = '未识别到可回填的条件，已显示全部；可换个说法，如“1.0 一百万起”“粤财 2.0”“对接长城人寿”。';
@@ -891,12 +1034,55 @@ button, input, select { font: inherit; }
       return true;
     });
   }
+  // 对接保司：当前生效的保司品牌列表 = 已选保司 + 输入框中识别出的保司
+  function ptTyped(){
+    const v = (state.pt.insurer || '').trim();
+    if(!v) return { brands: [], text: '' };
+    const toks = splitInsurerInput(v);
+    const brands = [];
+    var allKnown = toks.length > 0;
+    toks.forEach(function(tk){
+      const b = brandOfToken(tk);
+      if(b){ if(brands.indexOf(b) < 0) brands.push(b); } else allKnown = false;
+    });
+    if(allKnown) return { brands: brands, text: '' };
+    if(toks.length > 1 && brands.length){
+      // 多段输入中部分未识别：已识别的作为保司，未识别的留给文本匹配
+      return { brands: brands, text: toks.filter(function(tk){ return !brandOfToken(tk); }).join(' ') };
+    }
+    // 无分隔符但包含多个完整保司名，如“长城人寿中国人寿”
+    const hits = findInsurers(v, false);
+    if(hits.length >= 2) return { brands: hits.map(function(h){ return h.brand; }), text: '' };
+    return { brands: [], text: v };
+  }
+  function ptActiveBrands(){
+    const out = (state.pt.selected || []).slice();
+    ptTyped().brands.forEach(function(b){ if(out.indexOf(b) < 0) out.push(b); });
+    return out;
+  }
   function filterPartners(){
     const kw = state.keyword.trim();
-    const q = (state.pt.insurer || kw || '').trim();
+    const typed = ptTyped();
+    const brands = ptActiveBrands();
+    const q = brands.length ? '' : (typed.text || kw || '').trim();
     const rows = [];
     DATA.partners.forEach(function(p){
       if(state.pt.companies.size && !state.pt.companies.has(p.name)) return;
+      if(brands.length){
+        // 多保司：同时对接（AND），并且每家保司都满足所选支持模式
+        const matched = [];
+        var ok = true;
+        brands.forEach(function(b){
+          const ents = partnerEntriesForBrand(p, b, state.pt.support);
+          if(!ents.length) ok = false; else matched.push({ brand: b, entries: ents });
+        });
+        if(!ok) return;
+        if(typed.text && !matched.some(function(m){ return m.entries.some(function(i){ return contains(i.name, typed.text) || contains(i.raw, typed.text); }); })
+           && !aliasHit(p.name, typed.text, COMPANY_ALIASES, COMPANY_ALIAS_KEYS)) return;
+        if(kw && !brands.length){}
+        rows.push({ partner: p, insurers: p.insurers, matched: matched, brands: brands });
+        return;
+      }
       var insurers = p.insurers.slice();
       if(q){ insurers = insurers.filter(function(i){ return insurerHit(i, q) || aliasHit(i.name, q, COMPANY_ALIASES, COMPANY_ALIAS_KEYS); }); }
       if(state.pt.support){ insurers = insurers.filter(function(i){ return i.support === state.pt.support; }); }
@@ -943,7 +1129,12 @@ button, input, select { font: inherit; }
     if(state.tab==='special'){ state.sp.companies.forEach(function(n){ chips.push(['spco:'+n, n]); }); }
     if(state.tab==='pension'){ state.pe.companies.forEach(function(n){ chips.push(['peco:'+n, n]); }); }
     if(state.tab==='partners'){ state.pt.companies.forEach(function(n){ chips.push(['ptco:'+n, n]); }); }
-    if(state.tab==='partners' && state.pt.insurer) chips.push(['insurerQ', '保司:'+state.pt.insurer]);
+    if(state.tab==='partners'){
+      ptActiveBrands().forEach(function(b){ chips.push(['pins:'+b, '保司：'+brandLabel(b)]); });
+      const tv = ptTyped();
+      if(tv.text) chips.push(['insurerQ', '保司:'+tv.text]);
+      else if(state.pt.insurer && !tv.brands.length) chips.push(['insurerQ', '保司:'+state.pt.insurer]);
+    }
     if(state.tab==='partners' && state.pt.support) chips.push(['insSupport', state.pt.support]);
     return chips;
   }
@@ -1003,13 +1194,24 @@ button, input, select { font: inherit; }
     }).join('');
   }
   function renderPartnerList(rows){
-    if(!rows.length) return '<div class="empty">没有符合条件的对接结果</div>';
+    if(!rows.length) return '<div class="empty">没有符合条件的对接结果' + (state.tab==='partners' && ptActiveBrands().length > 1 ? '<br/>没有同时对接所选全部保司的信托公司' : '') + '</div>';
     return rows.map(function(row){
+      const hitNames = new Set();
+      var top = '';
+      if(row.matched && row.matched.length){
+        top = '<div class="mi-box"><div class="mi-title">' + (row.matched.length > 1 ? '同时对接的保司' : '对接的保司') + '</div>' + row.matched.map(function(m){
+          return m.entries.map(function(i){
+            hitNames.add(i.name);
+            return '<div class="mi-row"><span class="mi-name">' + esc(i.name) + (i.note ? esc(i.note) : '') + '</span><span class="mi-badge ' + (i.support==='仅1.0' ? 'only10' : 'both') + '">' + supportLabel(i.support) + '</span></div>';
+          }).join('');
+        }).join('') + '</div>';
+      }
       const pills = row.insurers.map(function(i){
-        return '<span class="ins-pill '+(i.support==='仅1.0'?'only10':'both')+'">'+esc(i.name)+(i.note?esc(i.note):'')+'</span>';
+        return '<span class="ins-pill '+(i.support==='仅1.0'?'only10':'both')+(hitNames.has(i.name)?' hit':'')+'">'+esc(i.name)+(i.note?esc(i.note):'')+'</span>';
       }).join('');
       return '<button type="button" class="result-card" data-open="pt" data-id="'+esc(row.partner.id)+'">'
         +'<div class="rc-top"><div class="rc-name">'+esc(row.partner.name)+'</div><div class="promo-tag">'+row.insurers.length+' 家保司</div></div>'
+        + top
         +'<div class="insurer-list" style="margin-top:8px">'+pills+'</div>'
         +'<div class="hint">'+esc(row.partner.note||'')+'</div></button>';
     }).join('');
@@ -1085,6 +1287,7 @@ button, input, select { font: inherit; }
     else { var rows=filterPartners(); count=rows.length; html=renderPartnerList(rows); }
     $('#resultCount').textContent = String(count);
     $('#resultList').innerHTML = html;
+    renderInsSel();
   }
   function resetAll(keepNL){
     Array.from(document.querySelectorAll('#thrSeg [data-custom]')).forEach(function(b){ b.remove(); });
@@ -1097,7 +1300,7 @@ button, input, select { font: inherit; }
     state.setupFee='';
     state.sp = { companies: new Set(), thr:'', fee:'', mgmt:'', settlor:'', inst:'', pay:'', bene:'', rem:'', promo:'' };
     state.pe = { companies: new Set(), thr:'', fee:'', el:'', promo:'' };
-    state.pt = { companies: new Set(), insurer:'', support:'' };
+    state.pt = { companies: new Set(), insurer:'', support:'', selected: [] };
     Array.from(document.querySelectorAll('#modeSeg .seg-btn')).forEach(function(b){ b.classList.toggle('active', b.dataset.mode==='all'); });
     Array.from(document.querySelectorAll('#thrSeg .seg-btn')).forEach(function(b){ b.classList.toggle('active', b.dataset.thr===''); });
     ['setupFeeSeg','loanSeg','reduceSeg','survSeg','brandSeg','promoSeg','insSupportSeg'].forEach(function(id){
@@ -1185,6 +1388,7 @@ button, input, select { font: inherit; }
     else if(id==='promoKw'){ state.promoKw=''; $('#fPromoKw').value=''; }
     else if(id==='high'){ state.high=''; $('#fHigh').value=''; }
     else if(id==='insurerQ'){ state.pt.insurer=''; $('#insurerQ').value=''; }
+    else if(id.indexOf('pins:')===0){ removePtBrand(id.slice(5)); }
     else if(id.indexOf('spco:')===0){ state.sp.companies.delete(id.slice(5)); initCompanyFilters(); }
     else if(id.indexOf('peco:')===0){ state.pe.companies.delete(id.slice(5)); initCompanyFilters(); }
     else if(id.indexOf('ptco:')===0){ state.pt.companies.delete(id.slice(5)); initCompanyFilters(); }
@@ -1202,6 +1406,82 @@ button, input, select { font: inherit; }
     if(kind==='pt') openDetailPt(DATA.partners.find(function(x){return x.id===id;}));
   });
   $('#backBtn').addEventListener('click', function(){ $('#detail').classList.remove('open'); });
+  /* ---- 对接保司：已选保司 chips + 常用保司快捷选择 ---- */
+  function removePtBrand(b){
+    state.pt.selected = (state.pt.selected || []).filter(function(x){ return x !== b; });
+    const typed = ptTyped();
+    if(typed.brands.indexOf(b) >= 0){
+      // 从输入框文本中删掉该保司
+      const toks = splitInsurerInput(state.pt.insurer);
+      var left = toks.filter(function(tk){ return brandOfToken(tk) !== b; });
+      if(toks.length <= 1){
+        const hits = findInsurers(state.pt.insurer, true).filter(function(h){ return h.brand !== b; });
+        left = hits.map(function(h){ return h.key; });
+      }
+      state.pt.insurer = left.join('、');
+      $('#insurerQ').value = state.pt.insurer;
+    }
+    renderInsSel();
+  }
+  function addPtBrands(list){
+    list.forEach(function(b){ if(state.pt.selected.indexOf(b) < 0) state.pt.selected.push(b); });
+  }
+  function commitInsurerInput(){
+    const typed = ptTyped();
+    if(typed.brands.length){
+      addPtBrands(typed.brands);
+      state.pt.insurer = typed.text || '';
+      $('#insurerQ').value = state.pt.insurer;
+    }
+    renderInsSel();
+    render();
+  }
+  function renderInsSel(){
+    const box = $('#insSel');
+    if(!box) return;
+    const act = ptActiveBrands();
+    box.innerHTML = act.length ? '<span class="lbl">已选保司（同时对接）：</span>' + act.map(function(b){
+      return '<span class="active-chip" data-brand="'+esc(b)+'">保司：'+esc(brandLabel(b))+'<button type="button" aria-label="移除" data-rm="'+esc(b)+'">×</button></span>';
+    }).join('') : '';
+    Array.from(document.querySelectorAll('#insQuick .seg-btn')).forEach(function(btn){
+      btn.classList.toggle('active', act.indexOf(btn.getAttribute('data-brand')) >= 0);
+    });
+  }
+  function initInsQuick(){
+    const el = $('#insQuick');
+    if(!el) return;
+    const cnt = {};
+    DATA.partners.forEach(function(p){
+      const seen = {};
+      p.insurers.forEach(function(i){ const b = insBrand(i.name); if(!seen[b]){ seen[b] = 1; cnt[b] = (cnt[b] || 0) + 1; } });
+    });
+    const order = Object.keys(cnt).sort(function(a,b){ return cnt[b] - cnt[a] || brandLabel(a).localeCompare(brandLabel(b), 'zh'); });
+    el.innerHTML = order.map(function(b){ return '<button type="button" class="seg-btn" data-brand="'+esc(b)+'">'+esc(brandLabel(b))+'</button>'; }).join('');
+  }
+  initInsQuick();
+  $('#insAddBtn').addEventListener('click', commitInsurerInput);
+  $('#insurerQ').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); commitInsurerInput(); $('#insurerQ').blur(); } });
+  $('#insurerQ').addEventListener('blur', function(){ if(ptTyped().brands.length > 1) commitInsurerInput(); });
+  $('#insSel').addEventListener('click', function(e){
+    const b = e.target.closest('[data-rm]');
+    if(!b) return;
+    removePtBrand(b.getAttribute('data-rm'));
+    render();
+  });
+  $('#insQuick').addEventListener('click', function(e){
+    const b = e.target.closest('.seg-btn');
+    if(!b) return;
+    const brand = b.getAttribute('data-brand');
+    if(ptActiveBrands().indexOf(brand) >= 0) removePtBrand(brand);
+    else {
+      // 输入框里未识别的文字不保留
+      const typed = ptTyped();
+      if(typed.brands.length){ addPtBrands(typed.brands); state.pt.insurer = typed.text || ''; $('#insurerQ').value = state.pt.insurer; }
+      addPtBrands([brand]);
+    }
+    renderInsSel();
+    render();
+  });
   function runNL(){ applyNL($('#nlInput').value); }
   $('#nlBtn').addEventListener('click', runNL);
   $('#nlInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); runNL(); $('#nlInput').blur(); } });
