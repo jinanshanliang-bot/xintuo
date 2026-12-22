@@ -186,6 +186,17 @@ button, input, select { font: inherit; }
   background: linear-gradient(145deg, var(--red-dark), var(--red)); min-height: 40px;
 }
 .nl-btn:active { opacity: .85; }
+.nl-clear-btn {
+  flex: none; border: 1.5px solid var(--red); border-radius: 10px; padding: 0 12px; font-weight: 700;
+  color: var(--red); background: #fff; min-height: 40px; white-space: nowrap;
+}
+.nl-clear-btn:active { background: var(--red-soft); }
+@media (max-width: 420px) {
+  .nl-row { gap: 6px; }
+  .nl-row input { padding: 10px 8px; font-size: 14px; }
+  .nl-btn { padding: 0 10px; }
+  .nl-clear-btn { padding: 0 10px; }
+}
 .nl-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
 .nl-examples .lbl { font-size: 11px; color: var(--muted); }
 .nl-ex {
@@ -304,6 +315,7 @@ button, input, select { font: inherit; }
       <div class="nl-row">
         <input id="nlInput" type="search" placeholder="例如：1.0 一百万起点的有哪几家" enterkeyhint="search" autocomplete="off" />
         <button type="button" class="nl-btn" id="nlBtn">智能回填</button>
+        <button type="button" class="nl-clear-btn" id="nlClearBtn" aria-label="清空搜索与全部筛选条件">清空</button>
       </div>
       <div class="nl-examples" id="nlExamples">
         <span class="lbl">试试：</span>
@@ -1691,8 +1703,16 @@ button, input, select { font: inherit; }
     });
     ['fRegion','fMgmt','fOther','fAppend','fBene','fSuper','fLoanKw','fReduceKw','fSurvKw','fNote','fPromoKw','fHigh','spThr','spFee','spMgmt','spSettlor','spInst','spPay','spBene','spRem','spPromo','peThr','peFee','peEl','pePromo','insurerQ'].forEach(function(id){ var el=$('#'+id); if(el) el.value=''; });
     syncBinarySeg('loanSeg', ''); syncBinarySeg('reduceSeg', ''); syncBinarySeg('survSeg', '');
+    // 关闭详情弹窗并清掉其中的深色命中高亮
+    var dt = $('#detail'); if(dt){ dt.classList.remove('open'); }
+    var db = $('#detailBody'); if(db){ db.innerHTML = ''; }
     initCompanyFilters();
     render();
+  }
+  function clearAllAndFocus(){
+    resetAll(false);
+    var ni = $('#nlInput');
+    if(ni){ try { ni.focus({ preventScroll: true }); } catch(e) { ni.focus(); } }
   }
   $('#tabs').addEventListener('click', function(e){
     const btn = e.target.closest('.tab');
@@ -1748,7 +1768,8 @@ button, input, select { font: inherit; }
   bindInput('#peEl', function(v){ state.pe.el=v; });
   bindInput('#pePromo', function(v){ state.pe.promo=v; });
   bindInput('#insurerQ', function(v){ state.pt.insurer=v; });
-  $('#resetBtn').addEventListener('click', function(){ resetAll(); });
+  $('#resetBtn').addEventListener('click', function(){ resetAll(false); });
+  $('#nlClearBtn').addEventListener('click', clearAllAndFocus);
   $('#activeBar').addEventListener('click', function(e){
     const chip = e.target.closest('.active-chip');
     if(!chip) return;
