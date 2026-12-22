@@ -243,6 +243,17 @@ button, input, select { font: inherit; }
 .recog-unknown { color: var(--danger); font-weight: 700; }
 .recog-count strong { color: var(--red); font-size: 16px; }
 .search-ico { cursor: pointer; border: 0; background: transparent; padding: 4px 2px; color: var(--red); font-weight: 650; }
+/* ---- 详情：完整要素 ---- */
+.rc-more { flex: none; font-size: 12px; color: var(--red); font-weight: 700; white-space: nowrap; align-self: center; }
+.rc-top .promo-tag { margin-left: auto; }
+.dt-switch { display: flex; gap: 8px; margin-bottom: 10px; }
+.dt-switch .seg-btn { flex: 1; }
+.dt-sec-title {
+  margin: 14px 2px 8px; font-size: 13px; font-weight: 760; color: var(--red);
+  display: flex; align-items: center; gap: 8px;
+}
+.dt-sec-title:before { content: ''; width: 4px; height: 14px; border-radius: 2px; background: var(--gold); }
+.mi-box.dt-mi { margin: 0 0 10px; }
 </style>
 </head>
 <body>
@@ -1287,7 +1298,7 @@ button, input, select { font: inherit; }
         +'<div class="rc-top"><div class="rc-name">'+esc(row.partner.name)+'</div><div class="promo-tag">'+row.insurers.length+' 家保司</div></div>'
         + top
         +'<div class="insurer-list" style="margin-top:8px">'+pills+'</div>'
-        +'<div class="hint">'+esc(row.partner.note||'')+'</div></button>';
+        +'<div class="rc-top" style="margin-top:8px"><div class="hint">'+esc(row.partner.note||'')+'</div><div class="rc-more">查看完整标准与费用 ›</div></div></button>';
     }).join('');
   }
   function kv(title, rows){
@@ -1300,45 +1311,113 @@ button, input, select { font: inherit; }
     const key = aliases[name] || name;
     return DATA.partners.find(function(p){ return p.name === key; });
   }
-  function openDetailIns(item){
-    const partner = findPartnersForCompany(item.name);
-    var partnerHtml = '';
-    if(partner){
-      const pills = partner.insurers.map(function(i){
-        return '<span class="ins-pill '+(i.support==='仅1.0'?'only10':'both')+'">'+esc(i.name)+(i.note?esc(i.note):'')+'</span>';
-      }).join('');
-      partnerHtml = '<div class="kv"><h3>对接保司</h3><div class="kv-row"><div class="legend">'+esc(partner.note||'')+'</div><div class="insurer-list">'+pills+'</div></div></div>';
-    }
+  // 保险金信托完整要素（与“保险金信托”页签点开的详情完全一致）
+  function insDetailHtml(item, partnerHtml){
     function nvl(v){ return (v==null?'—':v); }
-    $('#detailTitle').textContent = item.name;
-    $('#detailBody').innerHTML = [
+    return [
       kv('基本信息', [['信托公司', item.name],['区域', item.region],['重点区域', item.focusRegion],['表内优惠标色（免设立费相关）', item.hasPromoColor ? '是' : '否']]),
       kv('设立门槛（原文）', [['1.0模式', item.threshold10],['1.5模式', item.threshold15+(item.threshold15==='同左'?'（同1.0）':'')],['2.0模式', item.threshold20+(item.threshold20==='同左'?'（同1.0）':'')],['家族信托', item.thresholdFamily]]),
       kv('相关费用', [['设立费', item.setupFee],['管理费', item.mgmtFee],['其他费用', item.otherFee]]),
       kv('追加与权益', [['追加保单/资金', item.append],['受益人/受益人国籍', item.beneficiary],['监察人/保护人', item.supervisor],['保单贷款', item.loan],['减保取现', item.reduce]]),
       kv('其他', [['特色亮点', item.highlights],['生存金进信托', item.survival],['品牌名字', item.brand],['备注', item.note],['优惠政策（2026.10.1-2026.12.31）', item.promo]]),
-      partnerHtml,
+      partnerHtml || '',
       '<div class="hint" style="padding:8px">解析起点仅供筛选参考：1.0='+nvl(item.parsed.m10.minWan)+'万；1.5='+nvl(item.parsed.m15.minWan)+'万；2.0='+nvl(item.parsed.m20.minWan)+'万；家族='+nvl(item.parsed.family.minWan)+'万。门槛以原文为准。</div>'
     ].join('');
+  }
+  function partnerPillsHtml(partner, brands){
+    const hit = brands || [];
+    return partner.insurers.map(function(i){
+      const isHit = hit.indexOf(insBrand(i.name)) >= 0;
+      return '<span class="ins-pill '+(i.support==='仅1.0'?'only10':'both')+(isHit?' hit':'')+'">'+esc(i.name)+(i.note?esc(i.note):'')+'</span>';
+    }).join('');
+  }
+  function openDetailIns(item){
+    const partner = findPartnersForCompany(item.name);
+    var partnerHtml = '';
+    if(partner){
+      partnerHtml = '<div class="kv"><h3>对接保司</h3><div class="kv-row"><div class="legend">'+esc(partner.note||'')+'</div><div class="insurer-list">'+partnerPillsHtml(partner, [])+'</div></div></div>';
+    }
+    $('#detailTitle').textContent = item.name;
+    $('#detailBody').innerHTML = insDetailHtml(item, partnerHtml);
     $('#detail').classList.add('open');
+    $('#detail').scrollTop = 0;
+  }
+  // 任意名称 → 对应的保险金信托条目（中诚信托对应浙江、北京两个团队）
+  function insuranceForName(name){
+    const n = String(name || '');
+    const exact = DATA.insurance.filter(function(x){ return x.name === n; });
+    if(exact.length) return exact;
+    if(n.indexOf('中诚') === 0){
+      if(/浙江/.test(n)) return DATA.insurance.filter(function(x){ return x.name === '中诚信托（浙江团队）'; });
+      if(/北京/.test(n)) return DATA.insurance.filter(function(x){ return x.name === '中诚信托（北京团队）'; });
+      return DATA.insurance.filter(function(x){ return x.name.indexOf('中诚信托') === 0; });
+    }
+    const base = n.replace(/（.*$/, '');
+    return DATA.insurance.filter(function(x){ return x.name === base || x.name.replace(/（.*$/, '') === base; });
+  }
+  function teamLabel(item){
+    const m = item.name.match(/（(.+?)）/);
+    return m ? m[1] : item.name;
+  }
+  // 多家团队时：切换按钮 + 各团队完整要素
+  function insDetailsWithSwitch(items, partnerHtmlFor){
+    if(!items.length) return '<div class="empty">台账中没有该公司的保险金信托要素</div>';
+    if(items.length === 1) return insDetailHtml(items[0], partnerHtmlFor ? partnerHtmlFor(items[0]) : '');
+    const sw = '<div class="dt-switch" id="dtSwitch">' + items.map(function(it, i){
+      return '<button type="button" class="seg-btn' + (i===0?' active':'') + '" data-team="' + i + '">' + esc(teamLabel(it)) + '</button>';
+    }).join('') + '</div>';
+    return sw + items.map(function(it, i){
+      return '<div class="dt-team" data-team="' + i + '"' + (i===0?'':' style="display:none"') + '>' + insDetailHtml(it, partnerHtmlFor ? partnerHtmlFor(it) : '') + '</div>';
+    }).join('');
+  }
+  function matchedInsurersBox(partner, brands){
+    if(!brands || !brands.length) return '';
+    const rows = [];
+    brands.forEach(function(b){
+      partnerEntriesForBrand(partner, b, null).forEach(function(i){
+        rows.push('<div class="mi-row"><span class="mi-name">' + esc(i.name) + (i.note ? esc(i.note) : '') + '</span><span class="mi-badge ' + (i.support==='仅1.0' ? 'only10' : 'both') + '">' + supportLabel(i.support) + '</span></div>');
+      });
+    });
+    if(!rows.length) return '';
+    return '<div class="mi-box dt-mi"><div class="mi-title">' + (brands.length > 1 ? '本次查询的保司（同时对接）' : '本次查询的保司') + '</div>' + rows.join('') + '</div>';
+  }
+  function allPartnersSection(partner, brands){
+    return '<div class="kv"><h3>对接保司（全部 ' + partner.insurers.length + ' 家）</h3><div class="kv-row"><div class="kv-k">备注</div><div class="kv-v">' + esc(displayText(partner.note)) + '</div></div><div class="kv-row"><div class="legend">红色标签 = 仅支持1.0；其余为1.0与2.0均支持' + (brands && brands.length ? '；金色描边 = 本次查询的保司' : '') + '</div><div class="insurer-list">' + partnerPillsHtml(partner, brands) + '</div></div></div>';
   }
   function openDetailSp(item){
     $('#detailTitle').textContent = item.name;
-    $('#detailBody').innerHTML = kv('特殊需要信托', [['信托公司', item.name],['设立门槛', item.threshold],['设立费', item.setupFee],['管理费', item.mgmtFee],['委托人', item.settlor],['指令权人', item.instructor],['支付功能', item.payment],['受益人数量', item.beneficiaryCount],['剩余处理', item.remainder],['优惠政策', item.promo]]);
+    const own = kv('特殊需要信托', [['信托公司', item.name],['设立门槛', item.threshold],['设立费', item.setupFee],['管理费', item.mgmtFee],['委托人', item.settlor],['指令权人', item.instructor],['支付功能', item.payment],['受益人数量', item.beneficiaryCount],['剩余处理', item.remainder],['优惠政策', item.promo]]);
+    const items = insuranceForName(item.name);
+    const partner = findPartnersForCompany(item.name);
+    const more = items.length ? '<div class="dt-sec-title">保险金信托完整要素' + (items.length > 1 ? '（' + items.map(teamLabel).join(' / ') + '）' : '') + '</div>'
+      + insDetailsWithSwitch(items, function(){ return partner ? allPartnersSection(partner, []) : ''; }) : '';
+    $('#detailBody').innerHTML = own + more;
     $('#detail').classList.add('open');
+    $('#detail').scrollTop = 0;
   }
   function openDetailPe(item){
     $('#detailTitle').textContent = item.name;
-    $('#detailBody').innerHTML = kv('养老服务信托', [['信托公司', item.name],['设立门槛', item.threshold],['相关费用', item.fees],['相关要素', item.elements],['优惠政策', item.promo]]);
+    const own = kv('养老服务信托', [['信托公司', item.name],['设立门槛', item.threshold],['相关费用', item.fees],['相关要素', item.elements],['优惠政策', item.promo]]);
+    const items = insuranceForName(item.name);
+    const partner = findPartnersForCompany(item.name);
+    const more = items.length ? '<div class="dt-sec-title">保险金信托完整要素</div>'
+      + insDetailsWithSwitch(items, function(){ return partner ? allPartnersSection(partner, []) : ''; }) : '';
+    $('#detailBody').innerHTML = own + more;
     $('#detail').classList.add('open');
+    $('#detail').scrollTop = 0;
   }
   function openDetailPt(p){
-    const pills = p.insurers.map(function(i){
-      return '<span class="ins-pill '+(i.support==='仅1.0'?'only10':'both')+'">'+esc(i.name)+(i.note?esc(i.note):'')+'<small style="opacity:.75"> · '+esc(i.support)+'</small></span>';
-    }).join('');
+    const brands = ptActiveBrands();
+    const items = insuranceForName(p.name);
     $('#detailTitle').textContent = p.name;
-    $('#detailBody').innerHTML = '<div class="kv"><h3>合作保司</h3><div class="kv-row"><div class="kv-k">备注</div><div class="kv-v">'+esc(displayText(p.note))+'</div></div><div class="kv-row"><div class="legend">红字样式标签表示仅支持1.0；其余为1.0与2.0均支持</div><div class="insurer-list">'+pills+'</div></div></div>';
+    const top = matchedInsurersBox(p, brands);
+    const body = items.length
+      ? (items.length > 1 ? '<div class="dt-sec-title">保险金信托完整要素（' + items.map(teamLabel).join(' / ') + '）</div>' : '')
+        + insDetailsWithSwitch(items, function(){ return allPartnersSection(p, brands); })
+      : allPartnersSection(p, brands);
+    $('#detailBody').innerHTML = top + body;
     $('#detail').classList.add('open');
+    $('#detail').scrollTop = 0;
   }
   function render(){
     $('#filters-insurance').style.display = state.tab==='insurance' ? '' : 'none';
@@ -1485,6 +1564,13 @@ button, input, select { font: inherit; }
     if(kind==='pt') openDetailPt(DATA.partners.find(function(x){return x.id===id;}));
   });
   $('#backBtn').addEventListener('click', function(){ $('#detail').classList.remove('open'); });
+  $('#detailBody').addEventListener('click', function(e){
+    const b = e.target.closest('#dtSwitch .seg-btn');
+    if(!b) return;
+    const idx = b.getAttribute('data-team');
+    Array.from(document.querySelectorAll('#dtSwitch .seg-btn')).forEach(function(x){ x.classList.toggle('active', x === b); });
+    Array.from(document.querySelectorAll('#detailBody .dt-team')).forEach(function(x){ x.style.display = x.getAttribute('data-team') === idx ? '' : 'none'; });
+  });
   /* ---- 对接保司：已选保司 chips + 常用保司快捷选择 ---- */
   function removePtBrand(b){
     state.pt.selected = (state.pt.selected || []).filter(function(x){ return x !== b; });
