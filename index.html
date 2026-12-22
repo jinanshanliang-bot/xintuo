@@ -269,6 +269,22 @@ button, input, select { font: inherit; }
 .recog-pill.has-x { padding-right: 6px; }
 .recog-pill.derived { border-style: dashed; }
 .recog-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.promo-check { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+  border: 1.5px solid #E5C97A; border-radius: 12px; padding: 10px 12px; background: linear-gradient(180deg, #FFFDF7, #FBF5E6);
+  color: var(--ink); min-height: 48px; }
+.promo-check .pc-box { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid #B8923A; background: #fff;
+  display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; font-weight: 800; line-height: 1; }
+.promo-check .pc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.promo-check .pc-title { font-size: 14px; font-weight: 750; color: var(--red-dark); }
+.promo-check .pc-sub { font-size: 11px; color: var(--muted); }
+.promo-check .pc-count { flex: none; font-size: 12px; font-weight: 800; color: #7A5A10; background: var(--gold-soft); border: 1px solid #E5C97A; border-radius: 999px; padding: 3px 9px; }
+.promo-check.on { background: linear-gradient(145deg, #6F1010, #9B1B1B); border-color: #6F1010; box-shadow: 0 2px 8px rgba(111,16,16,.25); }
+.promo-check.on .pc-box { background: #D9B36C; border-color: #D9B36C; color: #4E0A0A; }
+.promo-check.on .pc-title { color: #fff; }
+.promo-check.on .pc-sub { color: #F3DDA6; }
+.promo-check.on .pc-count { background: #D9B36C; border-color: #D9B36C; color: #4E0A0A; }
+.promo-check:active { opacity: .9; }
+.promo-tag.hit-dark { background: #6F1010 !important; color: #fff !important; border-color: #C9A227 !important; }
 .recog-unknown { color: var(--danger); font-weight: 700; }
 .recog-count strong { color: var(--red); font-size: 16px; }
 .search-ico { cursor: pointer; border: 0; background: transparent; padding: 4px 2px; color: var(--red); font-weight: 650; }
@@ -385,6 +401,14 @@ button, input, select { font: inherit; }
         <div class="field">
           <label>信托公司（可多选）</label>
           <div class="company-grid" id="companySeg"></div>
+        </div>
+        <div class="field" id="quarterPromoField">
+          <label>季度优惠</label>
+          <button type="button" class="promo-check" id="quarterPromoChk" role="checkbox" aria-checked="false">
+            <span class="pc-box" aria-hidden="true"></span>
+            <span class="pc-main"><span class="pc-title">只看季度有优惠的信托公司</span><span class="pc-sub" id="quarterPromoPeriod"></span></span>
+            <span class="pc-count" id="quarterPromoCount"></span>
+          </button>
         </div>
       </div>
 
@@ -579,7 +603,7 @@ button, input, select { font: inherit; }
     companies: new Set(), moreOpen: false,
     region: '', mgmt: '', other: '', append: '', bene: '', superv: '',
     loanCat: '', loanKw: '', reduceCat: '', reduceKw: '',
-    survCat: '', survKw: '', brand: '', note: '', promo: '', promoKw: '', high: '',
+    survCat: '', survKw: '', brand: '', note: '', promo: '', promoKw: '', high: '', quarterPromo: false,
     setupFee: '',
     sp: { companies: new Set(), thr:'', fee:'', mgmt:'', settlor:'', inst:'', pay:'', bene:'', rem:'', promo:'' },
     pe: { companies: new Set(), thr:'', fee:'', el:'', promo:'' },
@@ -891,7 +915,7 @@ button, input, select { font: inherit; }
   function parseNL(text){
     var t = normalizeNL(text);
     const res = { tab: 'insurance', mode: '', thr: '', companies: [], insurer: '', region: '', brand: '',
-      setupFree: false, loan: '', reduce: '', survival: '', support: '', summary: [], unknown: [] };
+      setupFree: false, quarterPromo: false, loan: '', reduce: '', survival: '', support: '', summary: [], unknown: [] };
     if(!t) return res;
     function eat(re){ const m = t.match(re); if(m){ t = t.replace(re, ' '); return m; } return null; }
 
@@ -1003,6 +1027,7 @@ button, input, select { font: inherit; }
         res.brand = /不支持长承福|不能用长承福|不可用长承福|不用长承福/.test(t) ? '不支持' : '可用长承福';
         t = t.replace(/不支持长承福|不能用长承福|不可用长承福|不用长承福|长承福/g, ' ');
       }
+      if(/季度优惠|季度有优惠|季度的优惠|[一二三四1-4]\s*季度[^，,。]*优惠|优惠期|有优惠的信托|有优惠/.test(t)){ res.quarterPromo = true; t = t.replace(/[一二三四1-4]\s*季度\s*(的)?\s*(有)?\s*优惠(政策)?|季度\s*(有)?\s*优惠(政策)?|优惠期|有优惠的信托公司|有优惠的|有优惠/g, ' '); }
       if(/免设立费|免设立|免设|设立费全免|优惠/.test(t)){ res.setupFree = true; t = t.replace(/优惠免设立费|免设立费|免设立|免设|设立费全免|有优惠|优惠/g, ' '); }
       // 保单贷款 / 减保取现 / 生存金进信托：肯定句、询问句 → yes；否定句 → no
       function attrYesNo(words){
@@ -1058,7 +1083,7 @@ button, input, select { font: inherit; }
     const p = parseNL(text);
     var sum = [];
     resetAll(true);
-    const hasAttr = !!(p.loan || p.reduce || p.survival || p.mgmt || p.thr !== '' || p.modeUnknown);
+    const hasAttr = !!(p.loan || p.reduce || p.survival || p.mgmt || p.thr !== '' || p.modeUnknown || p.quarterPromo);
     state.nlInsurers = [];
     state.nlModeUnknown = p.modeUnknown || '';
     if(p.tab === 'partners' && hasAttr && (p.insurers || []).length){
@@ -1110,6 +1135,7 @@ button, input, select { font: inherit; }
       if(p.region){ state.region = p.region; $('#fRegion').value = p.region; sum.push('区域 ' + p.region); }
       if(p.brand){ state.brand = p.brand; setSegActive('brandSeg', 'data-v', p.brand); sum.push('品牌 ' + p.brand); }
       if(p.setupFree){ state.setupFee = 'free'; setSegActive('setupFeeSeg', 'data-v', 'free'); sum.push('免设立费/有免设优惠'); }
+      if(p.quarterPromo){ state.quarterPromo = true; sum.push('只看季度有优惠'); }
       if(p.loan){ state.loanCat = p.loan; syncBinarySeg('loanSeg', p.loan); sum.push('保单贷款 ' + yesNoLabel(p.loan)); }
       if(p.reduce){ state.reduceCat = p.reduce; syncBinarySeg('reduceSeg', p.reduce); sum.push('减保 ' + yesNoLabel(p.reduce)); }
       if(p.survival){ state.survCat = p.survival; syncBinarySeg('survSeg', p.survival); sum.push('生存金进信托 ' + yesNoLabel(p.survival)); }
@@ -1154,6 +1180,24 @@ button, input, select { font: inherit; }
       box.textContent = '未识别到可回填的条件，已显示全部；可换个说法，如“1.0 一百万起”“粤财 2.0”“对接长城人寿”。';
     }
     return p;
+  }
+
+  /* ===================== 季度优惠（按 data.js 动态判定） ===================== */
+  // 季度有优惠 = 原表标色（hasPromoColor）或 cats.hasPromo；两者在台账中一致，任一为真即算，后期只需更新 data.js
+  function isQuarterPromo(item){
+    return item.hasPromoColor === true || !!(item.cats && item.cats.hasPromo === true);
+  }
+  function quarterPromoList(){ return DATA.insurance.filter(isQuarterPromo); }
+  function promoPeriodText(){ return (DATA.meta && DATA.meta.promoPeriod) ? String(DATA.meta.promoPeriod) : ''; }
+  function promoRowLabel(){ const pp = promoPeriodText(); return '优惠政策' + (pp ? '（' + pp + '）' : ''); }
+  function syncQuarterPromoUI(){
+    const b = $('#quarterPromoChk'); if(!b) return;
+    b.classList.toggle('on', !!state.quarterPromo);
+    b.setAttribute('aria-checked', state.quarterPromo ? 'true' : 'false');
+    b.querySelector('.pc-box').textContent = state.quarterPromo ? '✓' : '';
+    const pp = promoPeriodText();
+    $('#quarterPromoPeriod').textContent = pp ? ('优惠期 ' + pp) : '按台账优惠名单';
+    $('#quarterPromoCount').textContent = quarterPromoList().length + ' 家';
   }
 
   function secondaryCount(){
@@ -1261,6 +1305,7 @@ button, input, select { font: inherit; }
       if(state.promo === 'has' && !item.cats.hasPromo) return false;
       if(state.promo === 'color' && !item.hasPromoColor) return false;
       if(state.promo === 'none' && item.cats.hasPromo) return false;
+      if(state.quarterPromo && !isQuarterPromo(item)) return false;
       if(!contains(item.promo, state.promoKw)) return false;
       if(!contains(item.highlights, state.high)) return false;
       return true;
@@ -1385,6 +1430,7 @@ button, input, select { font: inherit; }
       if(state.brand) chips.push(['brand', state.brand]);
       if(state.note) chips.push(['note', '备注:'+state.note]);
       if(state.promo) chips.push(['promo', '优惠筛选']);
+      if(state.quarterPromo) chips.push(['quarterPromo', '只看季度有优惠']);
       if(state.promoKw) chips.push(['promoKw', '优惠:'+state.promoKw]);
       if(state.high) chips.push(['high', '亮点:'+state.high]);
     }
@@ -1465,6 +1511,7 @@ button, input, select { font: inherit; }
     if(state.brand && contains(item.brand, state.brand)) add('品牌名字', '品牌:' + state.brand);
     if(state.note && contains(item.note, state.note)) add('备注', '备注:' + state.note);
     if(state.promoKw && contains(item.promo, state.promoKw)) add('优惠政策（2026.10.1-2026.12.31）', '优惠:' + state.promoKw);
+    if(state.quarterPromo && isQuarterPromo(item)){ add(promoRowLabel(), '季度有优惠'); add('__promoTag', '季度有优惠'); }
     if(state.high && contains(item.highlights, state.high)) add('特色亮点', '亮点:' + state.high);
     if(state.keyword){
       const fmap = [['区域', item.region],['重点区域', item.focusRegion],['1.0模式', item.threshold10],['1.5模式', item.threshold15],['2.0模式', item.threshold20],['家族信托', item.thresholdFamily],['设立费', item.setupFee],['管理费', item.mgmtFee],['其他费用', item.otherFee],['追加保单/资金', item.append],['受益人/受益人国籍', item.beneficiary],['监察人/保护人', item.supervisor],['保单贷款', item.loan],['减保取现', item.reduce],['特色亮点', item.highlights],['生存金进信托', item.survival],['品牌名字', item.brand],['备注', item.note],['优惠政策（2026.10.1-2026.12.31）', item.promo]];
@@ -1474,9 +1521,9 @@ button, input, select { font: inherit; }
   }
   const CARD_SHOWN_ROWS = { '区域': 1, '重点区域': 1, '1.0模式': 1, '1.5模式': 1, '2.0模式': 1, '家族信托': 1 };
   function insHitRowsHtml(item, hits){
-    const order = ['设立费','管理费','其他费用','追加保单/资金','受益人/受益人国籍','监察人/保护人','保单贷款','减保取现','生存金进信托','品牌名字','备注','特色亮点','优惠政策（2026.10.1-2026.12.31）','表内优惠标色（免设立费相关）'];
+    const order = ['设立费','管理费','其他费用','追加保单/资金','受益人/受益人国籍','监察人/保护人','保单贷款','减保取现','生存金进信托','品牌名字','备注','特色亮点', promoRowLabel(), '表内优惠标色（免设立费相关）'];
     const rows = order.filter(function(k){ return hits[k]; }).map(function(k){
-      const val = k === '表内优惠标色（免设立费相关）' ? (item.hasPromoColor ? '是' : '否') : item[({ '设立费':'setupFee','管理费':'mgmtFee','其他费用':'otherFee','追加保单/资金':'append','受益人/受益人国籍':'beneficiary','监察人/保护人':'supervisor','保单贷款':'loan','减保取现':'reduce','生存金进信托':'survival','品牌名字':'brand','备注':'note','特色亮点':'highlights','优惠政策（2026.10.1-2026.12.31）':'promo' })[k]];
+      const val = k === '表内优惠标色（免设立费相关）' ? (item.hasPromoColor ? '是' : '否') : item[({ '设立费':'setupFee','管理费':'mgmtFee','其他费用':'otherFee','追加保单/资金':'append','受益人/受益人国籍':'beneficiary','监察人/保护人':'supervisor','保单贷款':'loan','减保取现':'reduce','生存金进信托':'survival','品牌名字':'brand','备注':'note','特色亮点':'highlights' })[k] || (k === promoRowLabel() ? item.promo : undefined)];
       return '<div class="hit-row" data-hit-field="' + esc(k) + '"><span class="hit-k">' + esc(k) + '</span><b class="hit-cond">[' + esc(hits[k]) + ']</b> ' + esc(displayText(val)) + '</div>';
     });
     return rows.length ? '<div class="hit-rows">' + rows.join('') + '</div>' : '';
@@ -1510,7 +1557,7 @@ button, input, select { font: inherit; }
       const insBrands = activeHitInsurers();
       return '<button type="button" class="result-card" data-open="ins" data-id="'+esc(item.id)+'">'
         +'<div class="rc-top"><div class="rc-name">'+esc(item.name)+'</div>'
-        +(item.hasPromoColor || item.cats.setupFeeFree ? '<div class="promo-tag">优惠/免设</div>' : '')
+        +(item.hasPromoColor || item.cats.setupFeeFree ? '<div class="promo-tag' + (hits['__promoTag'] ? ' hit-dark' : '') + '"' + (hits['__promoTag'] ? ' data-hit-field="季度优惠"' : '') + '>优惠/免设' + (hits['__promoTag'] ? ' · 已命中' : '') + '</div>' : '')
         +'</div>'
         +'<div class="rc-meta'+(regionHit?' hit-field':'')+'"'+(regionHit?' data-hit-field="区域"':'')+'>'+esc(item.region||'')+focus+'</div>'
         + insurerHitPills(item.name, insBrands)
@@ -1585,7 +1632,7 @@ button, input, select { font: inherit; }
       kv('设立门槛（原文）', [['1.0模式', item.threshold10],['1.5模式', item.threshold15+(item.threshold15==='同左'?'（同1.0）':'')],['2.0模式', item.threshold20+(item.threshold20==='同左'?'（同1.0）':'')],['家族信托', item.thresholdFamily]], hits),
       kv('相关费用', [['设立费', item.setupFee],['管理费', item.mgmtFee],['其他费用', item.otherFee]], hits),
       kv('追加与权益', [['追加保单/资金', item.append],['受益人/受益人国籍', item.beneficiary],['监察人/保护人', item.supervisor],['保单贷款', item.loan],['减保取现', item.reduce]], hits),
-      kv('其他', [['特色亮点', item.highlights],['生存金进信托', item.survival],['品牌名字', item.brand],['备注', item.note],['优惠政策（2026.10.1-2026.12.31）', item.promo]], hits),
+      kv('其他', [['特色亮点', item.highlights],['生存金进信托', item.survival],['品牌名字', item.brand],['备注', item.note],[promoRowLabel(), item.promo]], hits),
       partnerHtml || '',
       '<div class="hint" style="padding:8px">解析起点仅供筛选参考：1.0='+nvl(item.parsed.m10.minWan)+'万；1.5='+nvl(item.parsed.m15.minWan)+'万；2.0='+nvl(item.parsed.m20.minWan)+'万；家族='+nvl(item.parsed.family.minWan)+'万。门槛以原文为准。</div>'
     ].join('');
@@ -1745,6 +1792,7 @@ button, input, select { font: inherit; }
     else if(key === 'ptsupport'){ state.pt.support = ''; segFirst('insSupportSeg'); }
     else if(key === 'region'){ state.region = ''; $('#fRegion').value = ''; }
     else if(key === 'setupFee'){ state.setupFee = ''; segFirst('setupFeeSeg'); }
+    else if(key === 'quarterPromo'){ state.quarterPromo = false; }
     else if(key === 'mgmt'){ state.mgmt = ''; $('#fMgmt').value = ''; }
     else if(key === 'loanCat'){ state.loanCat = ''; syncBinarySeg('loanSeg', ''); }
     else if(key === 'reduceCat'){ state.reduceCat = ''; syncBinarySeg('reduceSeg', ''); }
@@ -1797,6 +1845,7 @@ button, input, select { font: inherit; }
       if(derived && cos[0] === '__none__') groups.push(recogGroup('', ['没有同时对接这些保司的信托公司']));
       if(state.brand){ anyX = true; groups.push(rxGroup('', [rxPill('品牌：' + state.brand, 'brand')])); }
       if(state.setupFee){ anyX = true; groups.push(rxGroup('', [rxPill(state.setupFee === 'free' ? '优惠：免设立费/有免设优惠' : '设立费：原文含“免设立费”', 'setupFee')])); }
+      if(state.quarterPromo){ anyX = true; groups.push(rxGroup('', [rxPill('只看季度有优惠的信托公司' + (promoPeriodText() ? '（' + promoPeriodText() + '）' : ''), 'quarterPromo')])); }
       if(state.region){ anyX = true; groups.push(rxGroup('', [rxPill('区域：' + state.region, 'region')])); }
       if(state.loanCat){ anyX = true; groups.push(rxGroup('', [rxPill('保单贷款：' + yesNoLabel(state.loanCat), 'loanCat')])); }
       if(state.reduceCat){ anyX = true; groups.push(rxGroup('', [rxPill('减保取现：' + yesNoLabel(state.reduceCat), 'reduceCat')])); }
@@ -1842,6 +1891,7 @@ button, input, select { font: inherit; }
     $('#resultList').innerHTML = html;
     renderInsSel();
     var rc = $('#recogCount'); if(rc) rc.textContent = String(count);
+    syncQuarterPromoUI();
     renderRecogLive();
   }
   function resetAll(keepNL){
@@ -1852,6 +1902,7 @@ button, input, select { font: inherit; }
     state.region=state.mgmt=state.other=state.append=state.bene=state.superv='';
     state.loanCat=state.loanKw=state.reduceCat=state.reduceKw='';
     state.survCat=state.survKw=state.brand=state.note=state.promo=state.promoKw=state.high='';
+    state.quarterPromo=false;
     state.setupFee='';
     state.sp = { companies: new Set(), thr:'', fee:'', mgmt:'', settlor:'', inst:'', pay:'', bene:'', rem:'', promo:'' };
     state.pe = { companies: new Set(), thr:'', fee:'', el:'', promo:'' };
@@ -1896,6 +1947,7 @@ button, input, select { font: inherit; }
   bindBinarySeg('survSeg', 'survCat');
   bindSeg($('#brandSeg'), 'data-v', function(v){ state.brand = v; });
   bindSeg($('#promoSeg'), 'data-v', function(v){ state.promo = v; });
+  $('#quarterPromoChk').addEventListener('click', function(){ state.quarterPromo = !state.quarterPromo; render(); });
   bindSeg($('#insSupportSeg'), 'data-v', function(v){ state.pt.support = v; });
   bindMultiCompany($('#companySeg'), state.companies);
   bindMultiCompany($('#spCompanySeg'), state.sp.companies);
@@ -1954,6 +2006,7 @@ button, input, select { font: inherit; }
     else if(id==='survKw'){ state.survKw=''; $('#fSurvKw').value=''; }
     else if(id==='brand'){ state.brand=''; Array.from(document.querySelectorAll('#brandSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
     else if(id==='note'){ state.note=''; $('#fNote').value=''; }
+    else if(id==='quarterPromo'){ state.quarterPromo=false; }
     else if(id==='promo'){ state.promo=''; Array.from(document.querySelectorAll('#promoSeg .seg-btn')).forEach(function(b,i){ b.classList.toggle('active', i===0); }); }
     else if(id==='promoKw'){ state.promoKw=''; $('#fPromoKw').value=''; }
     else if(id==='high'){ state.high=''; $('#fHigh').value=''; }
